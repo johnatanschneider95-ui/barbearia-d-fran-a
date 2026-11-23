@@ -1,0 +1,12 @@
+/* Configurações públicas do site. Preencha antes de publicar. NUNCA coloque chaves secretas aqui. */
+const CFG={
+  URL:"https://guszllkmcmbgjtcvjpen.supabase.co", // confira em Project Settings
+  KEY:"sb_publishable_gHOUHrw4cvpxFqHS5P7WKQ_sAhQnDX4",
+  WHATSAPP:"5541984495122",
+  ADDRESS:"Rua Professor Alfredo Valente, 445 - Jardim Roma, Almirante Tamandaré/PR, 83504-000",
+  INSTAGRAM:"https://www.instagram.com/barbearia_dfranca_",
+  RAZAO:"",   // razão social (ex.: Fulano de Tal LTDA)
+  CNPJ:"",    // ex.: 00.000.000/0001-00
+  EMAIL:"",   // e-mail para pedidos de privacidade (opcional; o WhatsApp já serve de canal)
+  GA_ID:""    // Google Analytics (ex.: G-XXXXXXXXXX). Deixe vazio para NÃO usar rastreamento
+};
