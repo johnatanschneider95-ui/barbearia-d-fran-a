@@ -247,7 +247,7 @@ const ERR={horario_ocupado:"Esse horário acabou de ser ocupado. Escolha outro."
 let services=[],barbers=[],hours={},S={step:0,svc:null,barber:null,date:null,time:null,name:"",phone:""};
 
 const LOCAL={eduardo:"img/dudu.webp",dudu:"img/dudu.webp",paulo:"img/paulo.webp"};
-const photo=(b,cls="ph",decor=false)=>{const src=b.photo_path?`${CFG.URL}/storage/v1/object/public/barber-photos/${encodeURIComponent(b.photo_path)}`:LOCAL[b.name.toLowerCase()];
+const photo=(b,cls="ph",decor=false)=>{const src=b.photo_path?`${CFG.URL}/storage/v1/object/public/barber-photos/${b.photo_path.split("/").map(encodeURIComponent).join("/")}`:LOCAL[b.name.toLowerCase()];
   return src?`<img class="${cls}" src="${src}" alt="${decor?"":"Foto de "+esc(b.name)}">`:`<div class="${cls}" aria-hidden="true">${esc(b.name[0])}</div>`};
 
 async function init(){

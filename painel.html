@@ -42,7 +42,24 @@ h2 small{display:block;font:400 15px var(--sans);color:var(--mut);text-transform
 .who2{display:flex;align-items:center;gap:10px}
 .bb{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:8px;flex-wrap:wrap}.bb b{flex:1;min-width:90px;font-size:17px}.bb span{color:var(--mut);font-size:13px}.bb i{font:700 24px var(--serif);color:var(--gold);font-style:normal;margin-right:4px}
 .login{text-align:center}.login form,.login label{text-align:left}.lg{width:130px;height:130px;border-radius:50%;margin-bottom:10px}
-@media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000;border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom,0);justify-content:space-around}.tabs button{flex:1;padding:16px 4px;font-size:16px}main{padding-bottom:110px}#toast{bottom:84px}}
+@media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000;border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom,0);justify-content:space-around}.tabs button{flex:1;padding:16px 2px;font-size:14px}main{padding-bottom:110px}#toast{bottom:84px}}
+@keyframes up{from{opacity:0;transform:translateY(22px)}}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes floaty{50%{transform:translateY(-14px) scale(1.03)}}@keyframes poleMove{to{background-position:28px 0}}
+.lbg{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;z-index:0}
+.lbg img{width:min(86vmin,640px);opacity:.15;border-radius:50%;animation:floaty 9s ease-in-out infinite}
+.lbg .ring{position:absolute;width:min(100vmin,760px);aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent,rgba(212,175,55,.38),transparent 45%);filter:blur(34px);opacity:.55;animation:spin 14s linear infinite}
+.pole{position:fixed;top:0;left:0;right:0;height:10px;z-index:3;background:linear-gradient(45deg,var(--gold) 25%,#000 25%,#000 50%,#fff 50%,#fff 75%,#000 75%);background-size:28px 28px;animation:poleMove 1.2s linear infinite}
+.login{position:relative;z-index:2;animation:up .9s cubic-bezier(.2,.7,.2,1) backwards}
+.login form{background:rgba(0,0,0,.72);backdrop-filter:blur(6px);padding:20px;border:1px solid var(--line)}
+.card,.stat,.bb,.sum2>div,.next{animation:up .5s cubic-bezier(.2,.7,.2,1) backwards}
+#list>*:nth-child(2),.stats>*:nth-child(2){animation-delay:.06s}#list>*:nth-child(3),.stats>*:nth-child(3){animation-delay:.12s}#list>*:nth-child(4){animation-delay:.18s}#list>*:nth-child(5){animation-delay:.24s}
+.seg{display:inline-flex;border:1px solid var(--line);margin-bottom:14px}.seg button{background:none;border:0;color:var(--mut);padding:9px 20px;font:500 15px var(--sans);cursor:pointer}.seg button[aria-pressed=true]{background:var(--gold);color:#000}
+.dh{font:600 21px var(--serif);text-transform:capitalize;margin:22px 0 8px;color:var(--gold)}
+.next{border:1px solid var(--gold);padding:10px 14px;margin-bottom:14px;background:rgba(212,175,55,.07)}
+textarea{width:100%;background:#000;border:1px solid var(--line);color:#fff;padding:12px;font:16px var(--sans);margin-top:5px;border-radius:2px;resize:vertical}textarea:focus{border-color:var(--gold)}
+.av.lg3{width:64px;height:64px}.fl{cursor:pointer}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ckl2{display:flex;gap:10px;align-items:center;color:#fff}.ckl2 input{width:20px;height:20px;margin:0;accent-color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>
@@ -55,7 +72,7 @@ const ERR={horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário.
 const err=e=>ERR[e.message]||"Algo deu errado. Tente novamente.";
 const toast=t=>{$("#toast").textContent=t;setTimeout(()=>{$("#toast").textContent=""},4500)};
 const LOCAL={eduardo:"img/dudu.webp",dudu:"img/dudu.webp",paulo:"img/paulo.webp"};
-const av=(b,c="av")=>{const src=b&&(b.photo_path?CFG.URL+"/storage/v1/object/public/barber-photos/"+encodeURIComponent(b.photo_path):LOCAL[(b.name||"").toLowerCase()]);return src?`<img class="${c}" src="${src}" alt="">`:`<span class="${c}" aria-hidden="true">${esc((b&&b.name||"?")[0])}</span>`};
+const av=(b,c="av")=>{const src=b&&(b.photo_path?CFG.URL+"/storage/v1/object/public/barber-photos/"+b.photo_path.split("/").map(encodeURIComponent).join("/"):LOCAL[(b.name||"").toLowerCase()]);return src?`<img class="${c}" src="${src}" alt="">`:`<span class="${c}" aria-hidden="true">${esc((b&&b.name||"?")[0])}</span>`};
 let sess=null,me={},barbers=[],services=[],tab="agenda",rows=[],day=new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
 try{sess=JSON.parse(localStorage.getItem(SK))}catch(e){}
 
@@ -70,7 +87,7 @@ function logout(m){if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",heade
   sess=null;try{localStorage.removeItem(SK)}catch(e){}loginView(m)}
 
 function loginView(m){
-  $("#app").innerHTML=`<div class="login"><img class="lg" src="img/logo.webp" alt="D'França Barbearia"><h1>Painel D'França</h1><p class="mut">Acesso da equipe.</p><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></div>`;
+  $("#app").innerHTML=`<div class="lbg" aria-hidden="true"><i class="ring"></i><img src="img/logo.webp" alt=""></div><div class="pole"></div><div class="login"><h1>Painel D'França</h1><p class="mut">Acesso da equipe.</p><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></div>`;
   $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf button");b.disabled=true;$("#err").textContent="";
     try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
     catch(x){$("#err").textContent=ERR[x.message]||"Não foi possível entrar. Tente novamente.";b.disabled=false}};
@@ -78,33 +95,36 @@ function loginView(m){
 async function start(){
   try{
     const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
-    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
+    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
     shell();
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
 function shell(){
-  const T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"]],adm=me.role==="admin";
+  const T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"],["folga","Folgas"],["conta","Conta"]],adm=me.role==="admin";
   $("#app").innerHTML=`<header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
   $("#out").onclick=()=>logout();
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));view()});
   view();
 }
-const view=()=>({agenda,novo,res}[tab])();
+const view=()=>({agenda,novo,res,folga,conta}[tab])();
 
-let flt="all";
+let flt="all",mode="day";
 const isoToday=()=>new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
 const pay=a=>Array.isArray(a.payments)?a.payments[0]:a.payments;
-function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n);day=d.toLocaleDateString("sv-SE");agenda()}
+const wk0=()=>{const d=new Date(day+"T12:00:00");d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
+function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n*(mode==="week"?7:1));day=d.toLocaleDateString("sv-SE");agenda()}
 function agenda(){
-  const d=new Date(day+"T12:00:00"),t=day===isoToday();
-  $("#view").innerHTML=`<h2>${t?"Hoje":"Agenda"}<small>${d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="bar"><button class="btn ghost sm" id="pd" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo dia">›</button>${t?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  const w=mode==="week",d=new Date(day+"T12:00:00"),a=wk0(),b=new Date(a);b.setDate(a.getDate()+6);
+  const L=x=>x.toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
+  $("#view").innerHTML=`<h2>${w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="seg" role="group" aria-label="Período"><button data-m="day" aria-pressed="${!w}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  document.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{mode=x.dataset.m;agenda()});
   $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
   if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
   $("#list").onclick=onList;load();
 }
 async function load(){
-  const a=new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5);
+  const a=mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="week"?7:1));
   try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`)}
   catch(e){$("#list").textContent="Não foi possível carregar a agenda.";return}
   paint();
@@ -114,8 +134,12 @@ function paint(){
   $("#sum").innerHTML=`<div><b>${rows.filter(opn).length}</b><span>a atender</span></div><div><b>${done.length}</b><span>concluídos</span></div><div><b>${brl(done.reduce((a,r)=>a+Number((pay(r)||{}).amount||0),0))}</b><span>recebido</span></div>`;
   $("#chips").innerHTML=[["all","Todos"],["open","A atender"],["done","Concluídos"],["x","Cancelados"]].map(([k,l])=>`<button class="chip2" aria-pressed="${flt===k}" data-f="${k}">${l}</button>`).join("");
   $("#chips").onclick=e=>{const b=e.target.closest("[data-f]");if(b){flt=b.dataset.f;paint()}};
-  const ok={all:()=>true,open:opn,done:r=>r.status==="completed",x:r=>["cancelled","no_show"].includes(r.status)}[flt],L=rows.filter(ok);
-  $("#list").innerHTML=L.length?L.map(card).join(""):'<p class="mut">Nenhum atendimento aqui.</p>';
+  const ok={all:()=>true,open:opn,done:r=>r.status==="completed",x:r=>["cancelled","no_show"].includes(r.status)}[flt],L=rows.filter(ok);let h="";
+  if(mode==="week"){for(let i=0;i<7;i++){const d=wk0();d.setDate(d.getDate()+i);const k=d.toLocaleDateString("sv-SE"),g=L.filter(r=>new Date(r.starts_at).toLocaleDateString("sv-SE",{timeZone:TZ})===k);
+      h+=`<h3 class="dh">${d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})}</h3>`+(g.length?g.map(card).join(""):'<p class="mut">Sem agendamentos.</p>')}}
+  else{const nx=day===isoToday()?rows.find(r=>opn(r)&&new Date(r.ends_at)>new Date()):null;
+    h=(nx?`<div class="next">Próximo: <b>${hm(nx.starts_at)}</b> · ${esc(nx.clients.name)} · ${esc(nx.services.name)}</div>`:"")+(L.length?L.map(card).join(""):'<p class="mut">Nenhum atendimento aqui.</p>')}
+  $("#list").innerHTML=h;
 }
 async function onList(e){
   const b=e.target.closest("[data-a]");if(!b)return;const c=b.closest("[data-id]"),id=c.dataset.id,a=rows.find(x=>x.id===id);
@@ -141,17 +165,65 @@ function novo(){
 }
 
 const by=c=>`<h3>Por barbeiro</h3>${barbers.map(b=>{const g=p=>c.filter(x=>x.barber_id===b.id&&x.period===p).reduce((a,x)=>a+x.cuts,0);return `<div class="bb">${av(b)}<b>${esc(b.name)}</b><span><i>${g("dia")}</i>hoje</span><span><i>${g("mes")}</i>no mês</span><span><i>${g("ano")}</i>no ano</span></div>`}).join("")}`;
+const topClients=cl=>{const cm={};cl.forEach(x=>{const p=x.clients.phone;if(!/^\d{10,}$/.test(p))return;const e=cm[p]=cm[p]||{n:x.clients.name,p,c:0,l:x.starts_at};e.c++});
+  const t=Object.values(cm).sort((a,b)=>b.c-a.c).slice(0,10);
+  return `<h3>Clientes que mais voltam</h3>`+(t.length?t.map(e=>`<div class="bb"><b>${esc(e.n)}</b><span><i>${e.c}</i>visitas</span><span>última: ${new Date(e.l).toLocaleDateString("pt-BR",{timeZone:TZ})}</span><a href="https://wa.me/${e.p.length<=11?"55"+e.p:e.p}" target="_blank" rel="noopener">WhatsApp</a></div>`).join(""):'<p class="mut">Ainda não há atendimentos concluídos.</p>')};
 async function res(){
   const V=$("#view");V.innerHTML="<p>Carregando…</p>";
   try{
-    const [c,d,m]=await Promise.all([rpc("report_counts",{}),rpc("cuts_series",{p_unit:"day",p_n:14}),rpc("cuts_series",{p_unit:"month",p_n:12})]);
+    const [c,d,m,cl]=await Promise.all([rpc("report_counts",{}),rpc("cuts_series",{p_unit:"day",p_n:14}),rpc("cuts_series",{p_unit:"month",p_n:12}),db("appointments?select=clients(name,phone),starts_at&status=eq.completed&order=starts_at.desc&limit=1000")]);
     const nm=id=>(barbers.find(b=>b.id===id)||{}).name||"";
     const cards=[["dia","Hoje"],["mes","Este mês"],["ano","Este ano"]].map(([k,l])=>{const r=c.filter(x=>x.period===k),n=r.reduce((a,x)=>a+x.cuts,0),v=r.reduce((a,x)=>a+Number(x.revenue||0),0);
       return `<div class="stat"><span>${l}</span><b>${n}</b><small>atendimentos · ${brl(v)}</small>${me.role==="admin"&&r.length?`<small>${r.map(x=>esc(nm(x.barber_id))+": "+x.cuts).join(" · ")}</small>`:""}</div>`}).join("");
     const lbD=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),lbM=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".","");
     const chart=(r,lb,t)=>{const mx=Math.max(1,...r.map(x=>x.cuts));return `<h3>${t}</h3><div class="bars">${r.map(x=>`<div class="col" title="${lb(x.bucket)}: ${x.cuts} atendimentos, ${brl(x.revenue)}"><b>${x.cuts}</b><div class="bw"><i style="height:${Math.max(3,x.cuts/mx*100)}%"></i></div><span>${lb(x.bucket)}</span></div>`).join("")}</div>`};
-    V.innerHTML=`<h2>Resultados</h2><p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${me.role==="admin"?by(c):""}${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}`;
+    V.innerHTML=`<h2>Resultados</h2><p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${me.role==="admin"?by(c):""}${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}${topClients(cl)}`;document.querySelectorAll(".stat b").forEach(el=>{const n=+el.textContent;let i=0;const st=Math.max(1,Math.ceil(n/20)),t=setInterval(()=>{i=Math.min(n,i+st);el.textContent=i;if(i>=n)clearInterval(t)},30)});
   }catch(e){V.textContent="Não foi possível carregar os resultados."}
+}
+const BL={requested:"Aguardando aprovação",approved:"Aprovado",rejected:"Recusado"};
+async function folga(){
+  const V=$("#view"),adm=me.role==="admin",today=isoToday();
+  V.innerHTML=`<h2>Folgas e bloqueios</h2><p class="mut">${adm?"Aprove pedidos da equipe e bloqueie horários ou dias (feriados, folgas). Períodos bloqueados não aparecem para os clientes.":"Peça o bloqueio de um horário ou dia. O dono precisa aprovar. Depois de aprovado, os clientes não conseguem agendar no período."}</p><form id="bf" class="card">${adm?`<label>Quem<select id="bw"><option value="">Toda a barbearia</option>${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Data<input type="date" id="bdt" min="${today}" value="${today}" required></label><label class="ckl2"><input type="checkbox" id="bd"> Dia inteiro</label><div class="two"><label>De<input type="time" id="b1" value="09:00"></label><label>Até<input type="time" id="b2" value="19:30"></label></div><label>Motivo (opcional)<input id="br" maxlength="120"></label><button class="btn">${adm?"Bloquear":"Pedir bloqueio"}</button></form><h3>Próximos bloqueios</h3><div id="bl">Carregando…</div>`;
+  $("#bd").onchange=e=>{$("#b1").disabled=$("#b2").disabled=e.target.checked};
+  $("#bf").onsubmit=async e=>{e.preventDefault();const d=$("#bdt").value,full=$("#bd").checked,t1=full?"00:00":$("#b1").value,t2=full?"23:59":$("#b2").value;
+    if(!full&&t2<=t1)return toast("O horário final precisa ser depois do inicial.");
+    const btn=$("#bf button");btn.disabled=true;
+    try{await db("blocked_slots",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({barber_id:adm?($("#bw").value||null):me.barber.id,starts_at:new Date(`${d}T${t1}:00-03:00`).toISOString(),ends_at:new Date(`${d}T${t2}:00-03:00`).toISOString(),reason:$("#br").value.trim()||null,status:adm?"approved":"requested",requested_by:sess.uid})});toast(adm?"Período bloqueado.":"Pedido enviado ao dono.");folga()}
+    catch(x){toast("Não foi possível salvar.");btn.disabled=false}};
+  try{
+    const r=await db(`blocked_slots?select=id,barber_id,starts_at,ends_at,reason,status,barbers(name)&ends_at=gte.${new Date().toISOString()}&order=starts_at`);
+    const dt=x=>new Date(x).toLocaleString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    $("#bl").innerHTML=r.length?r.map(x=>`<article class="card" data-id="${x.id}"><div class="h"><b>${dt(x.starts_at)} → ${dt(x.ends_at)}</b><span class="badge ${x.status==="approved"?"completed":x.status==="rejected"?"cancelled":"confirmed"}">${BL[x.status]}</span></div><div class="mut">${esc(x.barbers?x.barbers.name:"Toda a barbearia")}${x.reason?" · "+esc(x.reason):""}</div><div class="act">${adm&&x.status==="requested"?'<button class="btn sm" data-o="approved">Aprovar</button><button class="btn ghost sm" data-o="rejected">Recusar</button>':""}${adm||x.status==="requested"?`<button class="btn ghost sm" data-o="del">${adm?"Remover":"Cancelar pedido"}</button>`:""}</div></article>`).join(""):'<p class="mut">Nenhum bloqueio próximo.</p>';
+    $("#bl").onclick=async e=>{const b=e.target.closest("[data-o]");if(!b)return;const id=b.closest("[data-id]").dataset.id;
+      try{if(b.dataset.o==="del"){if(!confirm("Remover este bloqueio?"))return;await db("blocked_slots?id=eq."+id,{method:"DELETE"})}else await db("blocked_slots?id=eq."+id,{method:"PATCH",body:JSON.stringify({status:b.dataset.o})});folga()}
+      catch(x){toast("Não foi possível concluir.")}};
+  }catch(x){$("#bl").textContent="Não foi possível carregar."}
+}
+
+const pth=p=>p.split("/").map(encodeURIComponent).join("/");
+async function squareJpeg(f){const bm=await createImageBitmap(f),s=Math.min(bm.width,bm.height),c=document.createElement("canvas");c.width=c.height=600;c.getContext("2d").drawImage(bm,(bm.width-s)/2,(bm.height-s)/2,s,s,0,0,600,600);return new Promise(r=>c.toBlob(r,"image/jpeg",.85))}
+async function stor(method,path,blob){const t=await token();const r=await fetch(CFG.URL+"/storage/v1/object/barber-photos/"+pth(path),{method,headers:{apikey:CFG.KEY,Authorization:"Bearer "+t,...(blob?{"Content-Type":"image/jpeg"}:{})},body:blob});if(!r.ok)throw new Error("upload")}
+const editor=b=>`<section class="card ed" data-b="${b.id}"><div class="who2">${av(b,"av lg3")}<div><b>${esc(b.name)}</b><div class="mut">Foto e apresentação que aparecem no site.</div></div></div><div class="act"><label class="btn ghost sm fl">Trocar foto<input type="file" accept="image/*" hidden data-f></label>${b.photo_path?'<button class="btn ghost sm" data-r>Remover foto</button>':""}</div><label style="margin-top:12px">Apresentação (até 300 caracteres)<textarea maxlength="300" rows="3" data-bio>${esc(b.bio||"")}</textarea></label><button class="btn sm" data-s>Salvar apresentação</button></section>`;
+async function conta(){
+  const V=$("#view"),adm=me.role==="admin";
+  V.innerHTML=`<h2>Minha conta</h2>${adm?"":`<div id="ed">${editor(me.barber)}</div>`}<form id="pf" class="card"><h3 style="margin-top:0">Alterar senha</h3><label>Senha atual<input id="p0" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8 caracteres)<input id="p1" type="password" autocomplete="new-password" minlength="8" required></label><label>Repita a nova senha<input id="p2" type="password" autocomplete="new-password" required></label><button class="btn">Alterar senha</button></form>${adm?`<h3>Equipe</h3><p class="mut">Troque a foto e a apresentação de cada barbeiro.</p>${barbers.map(editor).join("")}`:""}`;
+  document.querySelectorAll(".ed").forEach(c=>{const id=c.dataset.b,b=barbers.find(x=>x.id===id);
+    c.querySelector("[data-f]").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Enviando foto…");
+      try{const path=`${id}/foto-${Date.now()}.jpg`,old=b.photo_path;await stor("POST",path,await squareJpeg(f));await rpc("set_barber_profile",{p_barber:id,p_bio:null,p_photo:path,p_remove_photo:false});
+        if(old)stor("DELETE",old).catch(()=>{});b.photo_path=path;toast("Foto atualizada.");shell()}catch(x){toast("Não foi possível enviar a foto. Tente outra imagem.")}};
+    const r=c.querySelector("[data-r]");if(r)r.onclick=async()=>{if(!confirm("Remover a foto?"))return;
+      try{const old=b.photo_path;await rpc("set_barber_profile",{p_barber:id,p_bio:null,p_photo:null,p_remove_photo:true});if(old)stor("DELETE",old).catch(()=>{});b.photo_path=null;toast("Foto removida.");shell()}catch(x){toast("Não foi possível remover.")}};
+    c.querySelector("[data-s]").onclick=async()=>{try{await rpc("set_barber_profile",{p_barber:id,p_bio:c.querySelector("[data-bio]").value,p_photo:null,p_remove_photo:false});b.bio=c.querySelector("[data-bio]").value.trim();toast("Apresentação salva.")}catch(x){toast("Não foi possível salvar.")}};
+  });
+  $("#pf").onsubmit=async e=>{e.preventDefault();const p0=$("#p0").value,p1=$("#p1").value;
+    if(p1.length<8)return toast("A nova senha precisa ter pelo menos 8 caracteres.");if(p1!==$("#p2").value)return toast("As senhas novas não são iguais.");
+    const btn=$("#pf button");btn.disabled=true;
+    try{const u=await fetch(CFG.URL+"/auth/v1/user",{headers:{apikey:CFG.KEY,Authorization:"Bearer "+await token()}}).then(r=>r.json());
+      save(await auth("token?grant_type=password",{email:u.email,password:p0}));
+      const r=await fetch(CFG.URL+"/auth/v1/user",{method:"PUT",headers:{apikey:CFG.KEY,Authorization:"Bearer "+await token(),"Content-Type":"application/json"},body:JSON.stringify({password:p1})});
+      if(!r.ok)throw new Error("pw");toast("Senha alterada com sucesso.");$("#pf").reset()}
+    catch(x){toast(x.message==="Invalid login credentials"?"A senha atual está incorreta.":"Não foi possível alterar a senha. Use uma senha diferente da atual.")}
+    btn.disabled=false};
 }
 if(sess)start();else loginView();
 </script></body></html>
