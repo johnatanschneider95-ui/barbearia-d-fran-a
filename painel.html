@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000">
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="D'França">
 <title>Painel · D'França Barbearia</title><link rel="icon" href="img/logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,7 @@ h2 small{display:block;font:400 15px var(--sans);color:var(--mut);text-transform
 .who2{display:flex;align-items:center;gap:10px}
 .bb{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:8px;flex-wrap:wrap}.bb b{flex:1;min-width:90px;font-size:17px}.bb span{color:var(--mut);font-size:13px}.bb i{font:700 24px var(--serif);color:var(--gold);font-style:normal;margin-right:4px}
 .login{text-align:center}.login form,.login label{text-align:left}.lg{width:130px;height:130px;border-radius:50%;margin-bottom:10px}
-@media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000;border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom,0);justify-content:space-around}.tabs button{flex:1;padding:16px 2px;font-size:14px}main{padding-bottom:110px}#toast{bottom:84px}}
+@media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000;border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom,0);justify-content:space-around}.tabs{overflow-x:auto}.tabs button{flex:1;padding:16px 6px;font-size:13px}main{padding-bottom:110px}#toast{bottom:84px}}
 @keyframes up{from{opacity:0;transform:translateY(22px)}}
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes floaty{50%{transform:translateY(-14px) scale(1.03)}}@keyframes poleMove{to{background-position:28px 0}}
 .lbg{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;z-index:0}
@@ -60,6 +60,10 @@ textarea{width:100%;background:#000;border:1px solid var(--line);color:#fff;padd
 .av.lg3{width:64px;height:64px}.fl{cursor:pointer}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ckl2{display:flex;gap:10px;align-items:center;color:#fff}.ckl2 input{width:20px;height:20px;margin:0;accent-color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.fr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;background:var(--panel);border:1px solid var(--line);padding:10px 12px;margin-bottom:6px}.fr b{flex:1;min-width:120px;font-weight:500}.fr span{color:var(--mut);font-size:13px}.fr strong{color:var(--gold);min-width:90px;text-align:right}
+.fb{flex-basis:100%;height:4px;background:#222}.fb i{display:block;height:100%;background:var(--gold)}.cm{width:84px;margin:0;padding:6px 8px}.off{opacity:.55}
+.al[aria-pressed=true]{border-color:#6fd68a;color:#6fd68a}
+.top{gap:8px}.top .btn.sm{padding:7px 10px;font-size:13px}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>
@@ -83,7 +87,7 @@ async function token(){if(Date.now()>sess.exp){try{save(await auth("token?grant_
 async function db(path,opt={}){const t=await token();const r=await fetch(CFG.URL+"/rest/v1/"+path,{...opt,headers:{apikey:CFG.KEY,Authorization:"Bearer "+t,"Content-Type":"application/json",...(opt.headers||{})}});
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"erro");return j}
 const rpc=(fn,b)=>db("rpc/"+fn,{method:"POST",body:JSON.stringify(b)});
-function logout(m){if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.KEY,Authorization:"Bearer "+sess.at}}).catch(()=>{})}
+function logout(m){clearInterval(aTimer);aTimer=null;if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.KEY,Authorization:"Bearer "+sess.at}}).catch(()=>{})}
   sess=null;try{localStorage.removeItem(SK)}catch(e){}loginView(m)}
 
 function loginView(m){
@@ -101,13 +105,16 @@ async function start(){
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
 function shell(){
-  const T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"],["folga","Folgas"],["conta","Conta"]],adm=me.role==="admin";
-  $("#app").innerHTML=`<header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
+  const adm=me.role==="admin",T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"],["folga","Folgas"],...(adm?[["gestao","Gestão"]]:[]),["conta","Conta"]];
+  $("#app").innerHTML=`<header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
   $("#out").onclick=()=>logout();
+  $("#al").onclick=()=>{alertOn=!alertOn;try{localStorage.setItem("dfranca_alert",alertOn?"on":"off")}catch(e){}$("#al").setAttribute("aria-pressed",alertOn);$("#al").textContent="Avisos "+(alertOn?"ligados":"desligados");
+    if(alertOn){beep();if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();toast("Você será avisado a cada novo agendamento.")}};
+  if(!aTimer){lastSeen=new Date().toISOString();aTimer=setInterval(poll,20000)}
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));view()});
   view();
 }
-const view=()=>({agenda,novo,res,folga,conta}[tab])();
+const view=()=>({agenda,novo,res,folga,gestao,conta}[tab])();
 
 let flt="all",mode="day";
 const isoToday=()=>new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
@@ -169,6 +176,7 @@ const topClients=cl=>{const cm={};cl.forEach(x=>{const p=x.clients.phone;if(!/^\
   const t=Object.values(cm).sort((a,b)=>b.c-a.c).slice(0,10);
   return `<h3>Clientes que mais voltam</h3>`+(t.length?t.map(e=>`<div class="bb"><b>${esc(e.n)}</b><span><i>${e.c}</i>visitas</span><span>última: ${new Date(e.l).toLocaleDateString("pt-BR",{timeZone:TZ})}</span><a href="https://wa.me/${e.p.length<=11?"55"+e.p:e.p}" target="_blank" rel="noopener">WhatsApp</a></div>`).join(""):'<p class="mut">Ainda não há atendimentos concluídos.</p>')};
 async function res(){
+  if(rtab==="fin")return fin();
   const V=$("#view");V.innerHTML="<p>Carregando…</p>";
   try{
     const [c,d,m,cl]=await Promise.all([rpc("report_counts",{}),rpc("cuts_series",{p_unit:"day",p_n:14}),rpc("cuts_series",{p_unit:"month",p_n:12}),db("appointments?select=clients(name,phone),starts_at&status=eq.completed&order=starts_at.desc&limit=1000")]);
@@ -177,7 +185,7 @@ async function res(){
       return `<div class="stat"><span>${l}</span><b>${n}</b><small>atendimentos · ${brl(v)}</small>${me.role==="admin"&&r.length?`<small>${r.map(x=>esc(nm(x.barber_id))+": "+x.cuts).join(" · ")}</small>`:""}</div>`}).join("");
     const lbD=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),lbM=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".","");
     const chart=(r,lb,t)=>{const mx=Math.max(1,...r.map(x=>x.cuts));return `<h3>${t}</h3><div class="bars">${r.map(x=>`<div class="col" title="${lb(x.bucket)}: ${x.cuts} atendimentos, ${brl(x.revenue)}"><b>${x.cuts}</b><div class="bw"><i style="height:${Math.max(3,x.cuts/mx*100)}%"></i></div><span>${lb(x.bucket)}</span></div>`).join("")}</div>`};
-    V.innerHTML=`<h2>Resultados</h2><p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${me.role==="admin"?by(c):""}${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}${topClients(cl)}`;document.querySelectorAll(".stat b").forEach(el=>{const n=+el.textContent;let i=0;const st=Math.max(1,Math.ceil(n/20)),t=setInterval(()=>{i=Math.min(n,i+st);el.textContent=i;if(i>=n)clearInterval(t)},30)});
+    V.innerHTML=`<h2>Resultados</h2>${segR()}<p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${me.role==="admin"?by(c):""}${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}${topClients(cl)}`;bindR();document.querySelectorAll(".stat b").forEach(el=>{const n=+el.textContent;let i=0;const st=Math.max(1,Math.ceil(n/20)),t=setInterval(()=>{i=Math.min(n,i+st);el.textContent=i;if(i>=n)clearInterval(t)},30)});
   }catch(e){V.textContent="Não foi possível carregar os resultados."}
 }
 const BL={requested:"Aguardando aprovação",approved:"Aprovado",rejected:"Recusado"};
@@ -206,7 +214,8 @@ async function stor(method,path,blob){const t=await token();const r=await fetch(
 const editor=b=>`<section class="card ed" data-b="${b.id}"><div class="who2">${av(b,"av lg3")}<div><b>${esc(b.name)}</b><div class="mut">Foto e apresentação que aparecem no site.</div></div></div><div class="act"><label class="btn ghost sm fl">Trocar foto<input type="file" accept="image/*" hidden data-f></label>${b.photo_path?'<button class="btn ghost sm" data-r>Remover foto</button>':""}</div><label style="margin-top:12px">Apresentação (até 300 caracteres)<textarea maxlength="300" rows="3" data-bio>${esc(b.bio||"")}</textarea></label><button class="btn sm" data-s>Salvar apresentação</button></section>`;
 async function conta(){
   const V=$("#view"),adm=me.role==="admin";
-  V.innerHTML=`<h2>Minha conta</h2>${adm?"":`<div id="ed">${editor(me.barber)}</div>`}<form id="pf" class="card"><h3 style="margin-top:0">Alterar senha</h3><label>Senha atual<input id="p0" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8 caracteres)<input id="p1" type="password" autocomplete="new-password" minlength="8" required></label><label>Repita a nova senha<input id="p2" type="password" autocomplete="new-password" required></label><button class="btn">Alterar senha</button></form>${adm?`<h3>Equipe</h3><p class="mut">Troque a foto e a apresentação de cada barbeiro.</p>${barbers.map(editor).join("")}`:""}`;
+  V.innerHTML=`<h2>Minha conta</h2>${adm?"":`<div id="ed">${editor(me.barber)}</div>`}<div class="card"><h3 style="margin-top:0">Instalar como aplicativo</h3><p class="mut">No Android (Chrome): toque em Instalar abaixo ou em "Instalar app" no menu. No iPhone (Safari): toque em Compartilhar e depois em "Adicionar à Tela de Início".</p>${ip?'<button class="btn sm" id="ins">Instalar agora</button>':""}</div><form id="pf" class="card"><h3 style="margin-top:0">Alterar senha</h3><label>Senha atual<input id="p0" type="password" autocomplete="current-password" required></label><label>Nova senha (mínimo 8 caracteres)<input id="p1" type="password" autocomplete="new-password" minlength="8" required></label><label>Repita a nova senha<input id="p2" type="password" autocomplete="new-password" required></label><button class="btn">Alterar senha</button></form>${adm?`<h3>Equipe</h3><p class="mut">Troque a foto e a apresentação de cada barbeiro.</p>${barbers.map(editor).join("")}`:""}`;
+  if($("#ins"))$("#ins").onclick=()=>{ip.prompt();ip=null};
   document.querySelectorAll(".ed").forEach(c=>{const id=c.dataset.b,b=barbers.find(x=>x.id===id);
     c.querySelector("[data-f]").onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Enviando foto…");
       try{const path=`${id}/foto-${Date.now()}.jpg`,old=b.photo_path;await stor("POST",path,await squareJpeg(f));await rpc("set_barber_profile",{p_barber:id,p_bio:null,p_photo:path,p_remove_photo:false});
@@ -225,5 +234,89 @@ async function conta(){
     catch(x){toast(x.message==="Invalid login credentials"?"A senha atual está incorreta.":"Não foi possível alterar a senha. Use uma senha diferente da atual.")}
     btn.disabled=false};
 }
+/* ---------- avisos de novo agendamento ---------- */
+let lastSeen=null,alertOn=(()=>{try{return localStorage.getItem("dfranca_alert")!=="off"}catch(e){return true}})(),aTimer=null,ac=null,ip=null;
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.type="sine";o.frequency.value=880;g.gain.setValueAtTime(.2,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.7);o.start();o.stop(ac.currentTime+.7)}catch(e){}}
+async function poll(){
+  if(!sess||!alertOn)return;
+  try{const r=await db(`appointments?select=id,created_at,starts_at,clients(name),services(name),barbers(name)&created_at=gt.${encodeURIComponent(lastSeen)}&status=in.(pending,confirmed)&order=created_at`);
+    if(!r.length)return;lastSeen=r[r.length-1].created_at;const x=r[r.length-1];
+    const txt=(r.length>1?`+${r.length-1} · `:"")+`Novo agendamento: ${x.clients.name} · ${x.services.name} · ${new Date(x.starts_at).toLocaleDateString("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit"})} ${hm(x.starts_at)}`+(me.role==="admin"?` · ${x.barbers.name}`:"");
+    beep();toast(txt);if("Notification" in window&&Notification.permission==="granted")try{new Notification("D'França Barbearia",{body:txt,icon:"img/icon-192.png"})}catch(e){}
+    if(tab==="agenda")load();
+  }catch(e){}
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e});
+
+/* ---------- resultados: financeiro ---------- */
+let rtab="res",fp="month",f1="",f2="",gtab="svc";
+const segR=()=>`<div class="seg" role="group" aria-label="Seção"><button data-r="res" aria-pressed="${rtab==="res"}">Resumo</button><button data-r="fin" aria-pressed="${rtab==="fin"}">Financeiro</button></div>`;
+const bindR=()=>document.querySelectorAll("[data-r]").forEach(x=>x.onclick=()=>{rtab=x.dataset.r;res()});
+const ymd=d=>d.toLocaleDateString("sv-SE");
+function range(){const t=new Date(),td=ymd(new Date(t.toLocaleString("en-US",{timeZone:TZ})));
+  if(fp==="today")return[td,td];if(fp==="7"){const x=new Date(td+"T12:00:00");x.setDate(x.getDate()-6);return[ymd(x),td]}
+  const y=+td.slice(0,4),m=+td.slice(5,7)-1;
+  if(fp==="month")return[ymd(new Date(y,m,1)),td];if(fp==="last")return[ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
+  if(fp==="year")return[y+"-01-01",td];return[f1||td,f2||td]}
+async function fin(){
+  const V=$("#view"),adm=me.role==="admin",[a,b]=range();
+  V.innerHTML=`<h2>Resultados</h2>${segR()}<div class="chips" id="fp">${[["today","Hoje"],["7","7 dias"],["month","Este mês"],["last","Mês passado"],["year","Este ano"],["custom","Período"]].map(([k,l])=>`<button class="chip2" data-p="${k}" aria-pressed="${fp===k}">${l}</button>`).join("")}</div>${fp==="custom"?`<div class="two"><label>De<input type="date" id="f1" value="${a}"></label><label>Até<input type="date" id="f2" value="${b}"></label></div>`:""}<div id="fo">Carregando…</div>`;
+  bindR();$("#fp").onclick=e=>{const x=e.target.closest("[data-p]");if(x){fp=x.dataset.p;fin()}};
+  if(fp==="custom")$("#f1").onchange=$("#f2").onchange=()=>{f1=$("#f1").value;f2=$("#f2").value;fin()};
+  if(a>b){$("#fo").textContent="A data inicial precisa ser antes da final.";return}
+  try{
+    const [rows,cm]=await Promise.all([rpc("finance_summary",{p_from:a,p_to:b}),db("barber_commission?select=barber_id,pct")]);
+    const sum=f=>rows.reduce((x,r)=>x+Number(f(r)||0),0),tot=sum(r=>r.revenue),cu=sum(r=>r.cuts);
+    const grp=k=>{const m={};rows.forEach(r=>{const e=m[k(r)]=m[k(r)]||{c:0,v:0};e.c+=r.cuts;e.v+=Number(r.revenue)});return Object.entries(m).sort((x,y)=>y[1].v-x[1].v)};
+    const row=(lab,e,x="")=>`<div class="fr"><b>${lab}</b><span>${e.c} atend.</span><strong>${brl(e.v)}</strong>${x}<div class="fb"><i style="width:${tot?e.v/tot*100:0}%"></i></div></div>`;
+    const empty='<p class="mut">Sem dados no período.</p>',pct=id=>Number((cm.find(x=>x.barber_id===id)||{}).pct||0);
+    const bb=grp(r=>r.barber_id).map(([id,e])=>{const bo=barbers.find(x=>x.id===id)||{name:"?"},p=pct(id);
+      return row(`${av(bo,"av sm2")} ${esc(bo.name)}`,e,(adm?`<label class="mut" style="margin:0">Comissão <input class="cm" type="number" min="0" max="100" step="0.5" value="${p}" data-c="${id}" aria-label="Comissão de ${esc(bo.name)} em porcentagem"> %</label>`:"")+(p>0?`<span>comissão: <b style="color:var(--gold)">${brl(e.v*p/100)}</b></span>`:""))}).join("");
+    $("#fo").innerHTML=`<div class="stats"><div class="stat"><span>Faturamento</span><b style="font-size:38px">${brl(tot)}</b></div><div class="stat"><span>Atendimentos</span><b>${cu}</b></div><div class="stat"><span>Ticket médio</span><b style="font-size:38px">${brl(cu?tot/cu:0)}</b></div></div>
+      <h3>Por forma de pagamento</h3>${grp(r=>r.method).map(([k,e])=>row(esc(MET[k]||k),e)).join("")||empty}
+      <h3>Por serviço</h3>${grp(r=>r.service).map(([k,e])=>row(esc(k),e)).join("")||empty}
+      <h3>Por barbeiro</h3>${bb||empty}<p class="mut">Contam só atendimentos concluídos, com o valor recebido registrado.</p>
+      <button class="btn ghost sm" id="ex">Exportar planilha (CSV)</button>`;
+    document.querySelectorAll("[data-c]").forEach(i=>i.onchange=async()=>{try{await db("barber_commission",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({barber_id:i.dataset.c,pct:Math.min(100,Math.max(0,+i.value||0))})});toast("Comissão salva.");fin()}catch(x){toast("Não foi possível salvar a comissão.")}});
+    const csvc=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    $("#ex").onclick=async()=>{try{toast("Gerando planilha…");let all=[];
+      for(let o=0;o<20000;o+=1000){const r=await db(`rpc/finance_detail?limit=1000&offset=${o}`,{method:"POST",body:JSON.stringify({p_from:a,p_to:b})});all=all.concat(r);if(r.length<1000)break}
+      const csv=["Data;Hora;Barbeiro;Serviço;Pagamento;Valor"].concat(all.map(r=>[r.day.split("-").reverse().join("/"),r.hora,r.barber,r.service,MET[r.method]||r.method,String(r.amount).replace(".",",")].map(csvc).join(";"))).join("\r\n");
+      const u=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"})),l=document.createElement("a");l.href=u;l.download=`financeiro_${a}_a_${b}.csv`;l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);toast(all.length+" atendimentos exportados.")}
+      catch(x){toast("Não foi possível exportar.")}};
+  }catch(e){$("#fo").textContent="Não foi possível carregar o financeiro. Confirme que o arquivo d_franca_painel3.sql foi executado."}
+}
+
+/* ---------- gestão: serviços, preços e horários (dono) ---------- */
+async function gestao(){
+  $("#view").innerHTML=`<h2>Gestão</h2><div class="seg" role="group" aria-label="Seção"><button data-g="svc" aria-pressed="${gtab==="svc"}">Serviços e preços</button><button data-g="hrs" aria-pressed="${gtab==="hrs"}">Horários</button></div><div id="gv">Carregando…</div>`;
+  document.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{gtab=x.dataset.g;gestao()});
+  try{if(gtab==="svc")await gSvc();else await gHrs()}catch(e){$("#gv").textContent="Não foi possível carregar."}
+}
+const svcForm=s=>`<form class="card sf" data-id="${s.id||""}"><label>Nome do serviço<input data-k="nm" value="${esc(s.name||"")}" required maxlength="80"></label><div class="two"><label>Preço (R$)<input data-k="pr" type="number" step="0.01" min="0" value="${s.price??""}" required></label><label>Duração (minutos)<input data-k="du" type="number" min="5" max="480" step="5" value="${s.duration_min||45}" required></label></div><label class="ckl2"><input type="checkbox" data-k="pf" ${s.price_from?"checked":""}> Mostrar como "a partir de"</label><label class="ckl2"><input type="checkbox" data-k="po" ${s.price_on_request?"checked":""}> Preço "consultar"</label><div class="act"><button class="btn sm">${s.id?"Salvar":"Cadastrar serviço"}</button>${s.id?`<button type="button" class="btn ghost sm" data-t>${s.active?"Desativar":"Ativar"}</button>`:""}</div></form>`;
+async function gSvc(){
+  const r=await db("services?select=*&order=active.desc,name");
+  $("#gv").innerHTML=`<p class="mut">Serviços desativados somem do site, mas o histórico continua guardado.</p><h3>Novo serviço</h3>${svcForm({})}<h3>Serviços cadastrados</h3>${r.map(s=>`<div class="${s.active?"":"off"}">${svcForm(s)}</div>`).join("")}`;
+  document.querySelectorAll(".sf").forEach(f=>{const id=f.dataset.id,s=r.find(x=>x.id===id),k=n=>f.querySelector(`[data-k=${n}]`);
+    f.onsubmit=async e=>{e.preventDefault();const body={name:k("nm").value.trim(),price:+k("pr").value,duration_min:+k("du").value,price_from:k("pf").checked,price_on_request:k("po").checked};
+      try{if(id)await db("services?id=eq."+id,{method:"PATCH",body:JSON.stringify(body)});else await db("services",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(body)});toast("Serviço salvo.");gestao()}catch(x){toast("Não foi possível salvar.")}};
+    const t=f.querySelector("[data-t]");if(t)t.onclick=async()=>{try{await db("services?id=eq."+id,{method:"PATCH",body:JSON.stringify({active:!s.active})});toast(s.active?"Serviço desativado.":"Serviço ativado.");gestao()}catch(x){toast("Não foi possível alterar.")}};
+  });
+}
+const DN=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+async function gHrs(){
+  const [h,st]=await Promise.all([db("business_hours?select=*&order=weekday"),db("business_settings?select=key,value")]);
+  const sv=k=>(st.find(x=>x.key===k)||{}).value,t5=v=>(v||"").slice(0,5);
+  $("#gv").innerHTML=`<p class="mut">Defina quando a barbearia abre. A pausa (como o almoço) bloqueia os horários dentro dela. Feriados e folgas ficam na aba Folgas. Mudanças valem para novos agendamentos.</p>${[1,2,3,4,5,6,0].map(d=>{const x=h.find(r=>r.weekday===d)||{is_open:false,open_time:"09:00",close_time:"19:30"};
+    return `<form class="card hf" data-d="${d}"><div class="h"><b>${DN[d]}</b><label class="ckl2" style="margin:0"><input type="checkbox" data-k="op" ${x.is_open?"checked":""}> Aberto</label></div><div class="two"><label>Abre<input type="time" data-k="o1" value="${t5(x.open_time)||"09:00"}"></label><label>Fecha<input type="time" data-k="o2" value="${t5(x.close_time)||"19:30"}"></label><label>Pausa de<input type="time" data-k="b1" value="${t5(x.break_start)}"></label><label>Pausa até<input type="time" data-k="b2" value="${t5(x.break_end)}"></label></div><button class="btn sm">Salvar ${DN[d].toLowerCase()}</button></form>`}).join("")}
+    <h3>Intervalo entre horários</h3><form class="card" id="gf"><label>Os horários do site aparecem de quantos em quantos minutos?<select id="gs">${[10,15,20,30,40,45,60].map(n=>`<option ${+sv("slot_minutes")===n?"selected":""}>${n}</option>`).join("")}</select></label><label>Tolerância após o fechamento (minutos)<input id="go" type="number" min="0" max="60" value="${sv("overrun_min")||0}"></label><button class="btn sm">Salvar</button></form>`;
+  document.querySelectorAll(".hf").forEach(f=>{const k=n=>f.querySelector(`[data-k=${n}]`);
+    f.onsubmit=async e=>{e.preventDefault();const o1=k("o1").value,o2=k("o2").value,b1=k("b1").value,b2=k("b2").value;
+      if(k("op").checked&&o2<=o1)return toast("O horário de fechar precisa ser depois do de abrir.");
+      if((b1&&!b2)||(!b1&&b2)||(b1&&b2<=b1))return toast("Confira a pausa: preencha o início e o fim.");
+      try{await db("business_hours",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({weekday:+f.dataset.d,is_open:k("op").checked,open_time:o1,close_time:o2,break_start:b1||null,break_end:b2||null})});toast(DN[f.dataset.d]+" salvo.")}catch(x){toast("Não foi possível salvar.")}}});
+  $("#gf").onsubmit=async e=>{e.preventDefault();try{await db("business_settings",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify([{key:"slot_minutes",value:$("#gs").value},{key:"overrun_min",value:String(Math.max(0,+$("#go").value||0))}])});toast("Configuração salva.")}catch(x){toast("Não foi possível salvar.")}};
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 if(sess)start();else loginView();
 </script></body></html>
