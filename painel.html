@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#000000">
+<title>Painel · D'França Barbearia</title><link rel="icon" href="img/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#D4AF37;--line:#2a2a2a;--mut:#a8a8a8;--panel:#0d0d0d;--serif:"Cormorant Garamond",Georgia,serif;--sans:"Outfit",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#000;color:#fff;font:16px/1.5 var(--sans)}
+a{color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0 0 12px}h2{font-size:30px;color:var(--gold)}h3{font-size:22px;margin-top:30px}
+.mut{color:var(--mut);font-size:14px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#000;z-index:5}
+.top b{font:700 24px var(--serif);color:var(--gold);margin-right:auto}.top span{color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);padding:10px 14px;font:500 15px var(--sans);cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
+main{max-width:860px;margin:0 auto;padding:22px 16px 80px}
+.btn{display:inline-block;background:var(--gold);color:#000;border:1px solid var(--gold);border-radius:2px;padding:12px 22px;font:600 15px var(--sans);cursor:pointer}
+.btn.sm{padding:8px 14px;font-size:14px}.btn.ghost{background:none;color:var(--gold)}.btn:disabled{opacity:.4;cursor:not-allowed}
+label{display:block;margin:0 0 14px;color:var(--mut);font-size:15px}
+input,select{width:100%;background:#000;border:1px solid var(--line);color:#fff;padding:12px;font:16px var(--sans);margin-top:5px;border-radius:2px}
+input:focus,select:focus{border-color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);padding:16px;margin-bottom:12px}
+.h{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:4px}.h b{font-size:18px}
+.badge{font-size:12px;padding:2px 10px;border:1px solid var(--line);border-radius:20px;color:var(--mut)}
+.badge.confirmed,.badge.pending{color:var(--gold);border-color:var(--gold)}.badge.completed{color:#6fd68a;border-color:#6fd68a}.badge.cancelled{color:#ff8a8a;border-color:#ff8a8a}
+.act{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}.pay{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;align-items:end}.pay .btn{grid-column:1/-1}.pay label{margin:0}
+.bar{display:flex;gap:8px;margin-bottom:16px;align-items:center}.bar input{margin:0;flex:1}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.stat{background:var(--panel);border:1px solid var(--line);padding:18px}.stat span{color:var(--mut);display:block}.stat b{font:700 52px/1.1 var(--serif);color:var(--gold);display:block}.stat small{display:block;color:var(--mut)}
+.bars{display:flex;gap:6px;height:200px;overflow-x:auto;padding-top:6px}.col{flex:1;min-width:36px;display:flex;flex-direction:column;align-items:center}
+.col b,.col span{font-size:12px}.col span{color:var(--mut)}.bw{flex:1;display:flex;align-items:flex-end;width:100%}.bw i{display:block;width:100%;background:var(--gold);min-height:3px}
+.login{max-width:380px;margin:12vh auto;padding:0 20px}.login h1{font-size:40px;color:var(--gold)}
+#toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:520px;margin:auto;background:#111;border:1px solid var(--gold);padding:12px 16px;text-align:center}#toast:empty{display:none}
+#err{color:#ff8a8a;min-height:24px}
+</style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script>
+const SK="dfranca_sess",TZ="America/Sao_Paulo",$=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const hm=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:TZ});
+const MET={dinheiro:"Dinheiro",pix:"Pix",debito:"Débito",credito:"Crédito"},ST={pending:"Pendente",confirmed:"Confirmado",completed:"Concluído",cancelled:"Cancelado",no_show:"Faltou"};
+const ERR={horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário. Escolha outro barbeiro ou aguarde.",sem_permissao:"Você não tem permissão para isso.",status_invalido:"Esse agendamento não pode mais ser concluído.",dados_invalidos:"Confira os valores informados.",servico_invalido:"Serviço indisponível.",barbeiro_invalido:"Barbeiro indisponível.","Invalid login credentials":"E-mail ou senha incorretos."};
+const err=e=>ERR[e.message]||"Algo deu errado. Tente novamente.";
+const toast=t=>{$("#toast").textContent=t;setTimeout(()=>{$("#toast").textContent=""},4500)};
+let sess=null,me={},barbers=[],services=[],tab="agenda",rows=[],day=new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
+try{sess=JSON.parse(localStorage.getItem(SK))}catch(e){}
+
+async function auth(path,body){const r=await fetch(CFG.URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:CFG.KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||"erro");return j}
+function save(j){sess={at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000-30000,uid:j.user.id};try{localStorage.setItem(SK,JSON.stringify(sess))}catch(e){}}
+async function token(){if(Date.now()>sess.exp){try{save(await auth("token?grant_type=refresh_token",{refresh_token:sess.rt}))}catch(e){logout("Sua sessão expirou. Entre novamente.");throw e}}return sess.at}
+async function db(path,opt={}){const t=await token();const r=await fetch(CFG.URL+"/rest/v1/"+path,{...opt,headers:{apikey:CFG.KEY,Authorization:"Bearer "+t,"Content-Type":"application/json",...(opt.headers||{})}});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"erro");return j}
+const rpc=(fn,b)=>db("rpc/"+fn,{method:"POST",body:JSON.stringify(b)});
+function logout(m){if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.KEY,Authorization:"Bearer "+sess.at}}).catch(()=>{})}
+  sess=null;try{localStorage.removeItem(SK)}catch(e){}loginView(m)}
+
+function loginView(m){
+  $("#app").innerHTML=`<div class="login"><h1>Painel D'França</h1><p class="mut">Acesso da equipe.</p><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></div>`;
+  $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf button");b.disabled=true;$("#err").textContent="";
+    try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
+    catch(x){$("#err").textContent=ERR[x.message]||"Não foi possível entrar. Tente novamente.";b.disabled=false}};
+}
+async function start(){
+  try{
+    const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
+    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
+    me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
+    shell();
+  }catch(e){logout("Não foi possível entrar com esta conta.")}
+}
+function shell(){
+  const T=[["agenda","Agenda"],["novo","Atendimento sem horário"],["res","Resultados"]];
+  $("#app").innerHTML=`<header class="top"><b>D'França</b><span>${esc(me.full_name)} · ${me.role==="admin"?"Administrador":"Barbeiro"}</span><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
+  $("#out").onclick=()=>logout();
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));view()});
+  view();
+}
+const view=()=>({agenda,novo,res}[tab])();
+
+function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n);day=d.toLocaleDateString("sv-SE");agenda()}
+function agenda(){
+  $("#view").innerHTML=`<h2>Agenda do dia</h2><div class="bar"><button class="btn ghost sm" id="pd" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Data"><button class="btn ghost sm" id="nd" aria-label="Próximo dia">›</button></div><div id="list">Carregando…</div>`;
+  $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};load();
+}
+async function load(){
+  const a=new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5);
+  try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name),barbers(name),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`)}
+  catch(e){$("#list").textContent="Não foi possível carregar a agenda.";return}
+  const L=$("#list");L.innerHTML=rows.length?rows.map(card).join(""):'<p class="mut">Nenhum agendamento neste dia.</p>';
+  L.onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const c=b.closest("[data-id]"),id=c.dataset.id,a=rows.find(x=>x.id===id);
+    if(b.dataset.a==="cancel"){if(!confirm("Cancelar este agendamento?"))return;
+      try{await db("appointments?id=eq."+id,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});toast("Agendamento cancelado.");load()}catch(x){toast(err(x))}}
+    else{c.querySelector(".act").innerHTML=`<form class="pay"><label>Valor recebido (R$)<input type="number" step="0.01" min="0" value="${Number(a.price).toFixed(2)}" required></label><label>Forma de pagamento<select>${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><button class="btn sm">Confirmar pagamento e concluir</button></form>`;
+      const f=c.querySelector(".pay");f.onsubmit=async ev=>{ev.preventDefault();f.querySelector("button").disabled=true;
+        try{await rpc("complete_appointment",{p_id:id,p_amount:+f.querySelector("input").value,p_method:f.querySelector("select").value});toast("Atendimento concluído.");load()}catch(x){toast(err(x));f.querySelector("button").disabled=false}}}};
+}
+function card(a){
+  const p=Array.isArray(a.payments)?a.payments[0]:a.payments,ph=a.clients.phone,open=["pending","confirmed"].includes(a.status);
+  const wa=/^\d{10,13}$/.test(ph)?`<a href="https://wa.me/${ph.length<=11?"55"+ph:ph}" target="_blank" rel="noopener">${esc(ph)}</a>`:"sem telefone";
+  return `<article class="card" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${ST[a.status]||a.status}</span></div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${me.role==="admin"?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div>${p?`<div class="mut">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open?`<div class="act"><button class="btn sm" data-a="done">Concluir</button>${me.role==="admin"?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
+}
+
+function novo(){
+  const adm=me.role==="admin";
+  $("#view").innerHTML=`<h2>Atendimento sem horário marcado</h2><p class="mut">Use quando o cliente chega sem agendar. O atendimento é registrado agora e já entra nos resultados.</p><form id="f" class="card">${adm?`<label>Barbeiro<select id="wb">${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Serviço<select id="ws">${services.map(s=>`<option value="${s.id}" data-p="${s.price}">${esc(s.name)} · ${brl(s.price)}</option>`).join("")}</select></label><label>Nome do cliente (opcional)<input id="wn" autocomplete="off"></label><label>Telefone (opcional)<input id="wp" type="tel" inputmode="tel" autocomplete="off"></label><label>Valor recebido (R$)<input id="wa" type="number" step="0.01" min="0" required></label><label>Forma de pagamento<select id="wm">${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><button class="btn">Registrar atendimento</button></form>`;
+  const sp=()=>{$("#wa").value=Number($("#ws").selectedOptions[0].dataset.p).toFixed(2)};sp();$("#ws").onchange=sp;
+  $("#f").onsubmit=async e=>{e.preventDefault();const b=$("#f button");b.disabled=true;
+    try{await rpc("register_walkin",{p_barber:adm?$("#wb").value:me.barber.id,p_service:$("#ws").value,p_name:$("#wn").value,p_phone:$("#wp").value,p_amount:+$("#wa").value,p_method:$("#wm").value});toast("Atendimento registrado.");novo()}
+    catch(x){toast(err(x));b.disabled=false}};
+}
+
+async function res(){
+  const V=$("#view");V.innerHTML="<p>Carregando…</p>";
+  try{
+    const [c,d,m]=await Promise.all([rpc("report_counts",{}),rpc("cuts_series",{p_unit:"day",p_n:14}),rpc("cuts_series",{p_unit:"month",p_n:12})]);
+    const nm=id=>(barbers.find(b=>b.id===id)||{}).name||"";
+    const cards=[["dia","Hoje"],["mes","Este mês"],["ano","Este ano"]].map(([k,l])=>{const r=c.filter(x=>x.period===k),n=r.reduce((a,x)=>a+x.cuts,0),v=r.reduce((a,x)=>a+Number(x.revenue||0),0);
+      return `<div class="stat"><span>${l}</span><b>${n}</b><small>atendimentos · ${brl(v)}</small>${me.role==="admin"&&r.length?`<small>${r.map(x=>esc(nm(x.barber_id))+": "+x.cuts).join(" · ")}</small>`:""}</div>`}).join("");
+    const lbD=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),lbM=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".","");
+    const chart=(r,lb,t)=>{const mx=Math.max(1,...r.map(x=>x.cuts));return `<h3>${t}</h3><div class="bars">${r.map(x=>`<div class="col" title="${lb(x.bucket)}: ${x.cuts} atendimentos, ${brl(x.revenue)}"><b>${x.cuts}</b><div class="bw"><i style="height:${Math.max(3,x.cuts/mx*100)}%"></i></div><span>${lb(x.bucket)}</span></div>`).join("")}</div>`};
+    V.innerHTML=`<h2>Resultados</h2><p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}`;
+  }catch(e){V.textContent="Não foi possível carregar os resultados."}
+}
+if(sess)start();else loginView();
+</script></body></html>
