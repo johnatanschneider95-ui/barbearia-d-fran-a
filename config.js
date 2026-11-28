@@ -8,5 +8,8 @@ const CFG={
   RAZAO:"",   // razão social (ex.: Fulano de Tal LTDA)
   CNPJ:"",    // ex.: 00.000.000/0001-00
   EMAIL:"",   // e-mail para pedidos de privacidade (opcional; o WhatsApp já serve de canal)
+  MAP_LATLNG:"", // coordenadas exatas da barbearia no Google Maps, ex.: -25.3200,-49.3100 (recomendado)
+  MAP_EMBED:"",  // OU o endereço "src" do Google Maps > Compartilhar > Incorporar um mapa
+  MAPS_LINK:"",  // link do Google Maps da barbearia (botão "Abrir no Google Maps")
   GA_ID:""    // Google Analytics (ex.: G-XXXXXXXXXX). Deixe vazio para NÃO usar rastreamento
 };

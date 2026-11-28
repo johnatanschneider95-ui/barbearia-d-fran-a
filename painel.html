@@ -32,6 +32,17 @@ input:focus,select:focus{border-color:var(--gold)}
 .login{max-width:380px;margin:12vh auto;padding:0 20px}.login h1{font-size:40px;color:var(--gold)}
 #toast{position:fixed;left:12px;right:12px;bottom:16px;max-width:520px;margin:auto;background:#111;border:1px solid var(--gold);padding:12px 16px;text-align:center}#toast:empty{display:none}
 #err{color:#ff8a8a;min-height:24px}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);background:#1a1a1a;display:inline-flex;align-items:center;justify-content:center;color:var(--gold);font:700 20px var(--serif);flex:none}
+.av.lg2{width:54px;height:54px}.av.sm2{width:36px;height:36px;font-size:16px}
+.top .who{flex:1;min-width:0}.top .who b{font:600 19px var(--sans);color:#fff;margin:0;display:block}.top .who span{display:block}
+h2 small{display:block;font:400 15px var(--sans);color:var(--mut);text-transform:capitalize;margin-top:2px}
+.sum2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.sum2>div{background:var(--panel);border:1px solid var(--line);padding:12px;text-align:center}.sum2 b{display:block;font:700 26px var(--serif);color:var(--gold)}.sum2 span{color:var(--mut);font-size:13px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px}.chip2{background:none;border:1px solid var(--line);color:var(--mut);padding:8px 14px;border-radius:20px;font:500 14px var(--sans);cursor:pointer;white-space:nowrap}.chip2[aria-pressed=true]{background:var(--gold);color:#000;border-color:var(--gold)}
+.card{border-left:4px solid var(--line)}.card.s-confirmed,.card.s-pending{border-left-color:var(--gold)}.card.s-completed{border-left-color:#6fd68a}.card.s-cancelled{border-left-color:#ff8a8a}
+.who2{display:flex;align-items:center;gap:10px}
+.bb{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);padding:12px;margin-bottom:8px;flex-wrap:wrap}.bb b{flex:1;min-width:90px;font-size:17px}.bb span{color:var(--mut);font-size:13px}.bb i{font:700 24px var(--serif);color:var(--gold);font-style:normal;margin-right:4px}
+.login{text-align:center}.login form,.login label{text-align:left}.lg{width:130px;height:130px;border-radius:50%;margin-bottom:10px}
+@media(max-width:700px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#000;border-top:1px solid var(--line);border-bottom:0;padding:0 0 env(safe-area-inset-bottom,0);justify-content:space-around}.tabs button{flex:1;padding:16px 4px;font-size:16px}main{padding-bottom:110px}#toast{bottom:84px}}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>
@@ -43,6 +54,8 @@ const MET={dinheiro:"Dinheiro",pix:"Pix",debito:"Débito",credito:"Crédito"},ST
 const ERR={horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário. Escolha outro barbeiro ou aguarde.",sem_permissao:"Você não tem permissão para isso.",status_invalido:"Esse agendamento não pode mais ser concluído.",dados_invalidos:"Confira os valores informados.",servico_invalido:"Serviço indisponível.",barbeiro_invalido:"Barbeiro indisponível.","Invalid login credentials":"E-mail ou senha incorretos."};
 const err=e=>ERR[e.message]||"Algo deu errado. Tente novamente.";
 const toast=t=>{$("#toast").textContent=t;setTimeout(()=>{$("#toast").textContent=""},4500)};
+const LOCAL={eduardo:"img/dudu.webp",dudu:"img/dudu.webp",paulo:"img/paulo.webp"};
+const av=(b,c="av")=>{const src=b&&(b.photo_path?CFG.URL+"/storage/v1/object/public/barber-photos/"+encodeURIComponent(b.photo_path):LOCAL[(b.name||"").toLowerCase()]);return src?`<img class="${c}" src="${src}" alt="">`:`<span class="${c}" aria-hidden="true">${esc((b&&b.name||"?")[0])}</span>`};
 let sess=null,me={},barbers=[],services=[],tab="agenda",rows=[],day=new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
 try{sess=JSON.parse(localStorage.getItem(SK))}catch(e){}
 
@@ -57,7 +70,7 @@ function logout(m){if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",heade
   sess=null;try{localStorage.removeItem(SK)}catch(e){}loginView(m)}
 
 function loginView(m){
-  $("#app").innerHTML=`<div class="login"><h1>Painel D'França</h1><p class="mut">Acesso da equipe.</p><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></div>`;
+  $("#app").innerHTML=`<div class="login"><img class="lg" src="img/logo.webp" alt="D'França Barbearia"><h1>Painel D'França</h1><p class="mut">Acesso da equipe.</p><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></div>`;
   $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf button");b.disabled=true;$("#err").textContent="";
     try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
     catch(x){$("#err").textContent=ERR[x.message]||"Não foi possível entrar. Tente novamente.";b.disabled=false}};
@@ -65,41 +78,57 @@ function loginView(m){
 async function start(){
   try{
     const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
-    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
+    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
     shell();
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
 function shell(){
-  const T=[["agenda","Agenda"],["novo","Atendimento sem horário"],["res","Resultados"]];
-  $("#app").innerHTML=`<header class="top"><b>D'França</b><span>${esc(me.full_name)} · ${me.role==="admin"?"Administrador":"Barbeiro"}</span><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
+  const T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"]],adm=me.role==="admin";
+  $("#app").innerHTML=`<header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
   $("#out").onclick=()=>logout();
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));view()});
   view();
 }
 const view=()=>({agenda,novo,res}[tab])();
 
+let flt="all";
+const isoToday=()=>new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
+const pay=a=>Array.isArray(a.payments)?a.payments[0]:a.payments;
 function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n);day=d.toLocaleDateString("sv-SE");agenda()}
 function agenda(){
-  $("#view").innerHTML=`<h2>Agenda do dia</h2><div class="bar"><button class="btn ghost sm" id="pd" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Data"><button class="btn ghost sm" id="nd" aria-label="Próximo dia">›</button></div><div id="list">Carregando…</div>`;
-  $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};load();
+  const d=new Date(day+"T12:00:00"),t=day===isoToday();
+  $("#view").innerHTML=`<h2>${t?"Hoje":"Agenda"}<small>${d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="bar"><button class="btn ghost sm" id="pd" aria-label="Dia anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo dia">›</button>${t?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
+  if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
+  $("#list").onclick=onList;load();
 }
 async function load(){
   const a=new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5);
-  try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name),barbers(name),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`)}
+  try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`)}
   catch(e){$("#list").textContent="Não foi possível carregar a agenda.";return}
-  const L=$("#list");L.innerHTML=rows.length?rows.map(card).join(""):'<p class="mut">Nenhum agendamento neste dia.</p>';
-  L.onclick=async e=>{const b=e.target.closest("[data-a]");if(!b)return;const c=b.closest("[data-id]"),id=c.dataset.id,a=rows.find(x=>x.id===id);
-    if(b.dataset.a==="cancel"){if(!confirm("Cancelar este agendamento?"))return;
-      try{await db("appointments?id=eq."+id,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});toast("Agendamento cancelado.");load()}catch(x){toast(err(x))}}
-    else{c.querySelector(".act").innerHTML=`<form class="pay"><label>Valor recebido (R$)<input type="number" step="0.01" min="0" value="${Number(a.price).toFixed(2)}" required></label><label>Forma de pagamento<select>${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><button class="btn sm">Confirmar pagamento e concluir</button></form>`;
-      const f=c.querySelector(".pay");f.onsubmit=async ev=>{ev.preventDefault();f.querySelector("button").disabled=true;
-        try{await rpc("complete_appointment",{p_id:id,p_amount:+f.querySelector("input").value,p_method:f.querySelector("select").value});toast("Atendimento concluído.");load()}catch(x){toast(err(x));f.querySelector("button").disabled=false}}}};
+  paint();
+}
+function paint(){
+  const opn=r=>["pending","confirmed"].includes(r.status),done=rows.filter(r=>r.status==="completed");
+  $("#sum").innerHTML=`<div><b>${rows.filter(opn).length}</b><span>a atender</span></div><div><b>${done.length}</b><span>concluídos</span></div><div><b>${brl(done.reduce((a,r)=>a+Number((pay(r)||{}).amount||0),0))}</b><span>recebido</span></div>`;
+  $("#chips").innerHTML=[["all","Todos"],["open","A atender"],["done","Concluídos"],["x","Cancelados"]].map(([k,l])=>`<button class="chip2" aria-pressed="${flt===k}" data-f="${k}">${l}</button>`).join("");
+  $("#chips").onclick=e=>{const b=e.target.closest("[data-f]");if(b){flt=b.dataset.f;paint()}};
+  const ok={all:()=>true,open:opn,done:r=>r.status==="completed",x:r=>["cancelled","no_show"].includes(r.status)}[flt],L=rows.filter(ok);
+  $("#list").innerHTML=L.length?L.map(card).join(""):'<p class="mut">Nenhum atendimento aqui.</p>';
+}
+async function onList(e){
+  const b=e.target.closest("[data-a]");if(!b)return;const c=b.closest("[data-id]"),id=c.dataset.id,a=rows.find(x=>x.id===id);
+  if(b.dataset.a==="cancel"){if(!confirm("Cancelar este agendamento?"))return;
+    try{await db("appointments?id=eq."+id,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});toast("Agendamento cancelado.");load()}catch(x){toast(err(x))}return}
+  c.querySelector(".act").innerHTML=`<form class="pay"><label>Valor recebido (R$)<input type="number" step="0.01" min="0" value="${Number(a.price).toFixed(2)}" required></label><label>Forma de pagamento<select>${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><button class="btn sm">Confirmar pagamento e concluir</button></form>`;
+  const f=c.querySelector(".pay");f.onsubmit=async ev=>{ev.preventDefault();f.querySelector("button").disabled=true;
+    try{await rpc("complete_appointment",{p_id:id,p_amount:+f.querySelector("input").value,p_method:f.querySelector("select").value});toast("Atendimento concluído.");load()}catch(x){toast(err(x));f.querySelector("button").disabled=false}};
 }
 function card(a){
-  const p=Array.isArray(a.payments)?a.payments[0]:a.payments,ph=a.clients.phone,open=["pending","confirmed"].includes(a.status);
+  const p=pay(a),ph=a.clients.phone,open=["pending","confirmed"].includes(a.status),adm=me.role==="admin";
   const wa=/^\d{10,13}$/.test(ph)?`<a href="https://wa.me/${ph.length<=11?"55"+ph:ph}" target="_blank" rel="noopener">${esc(ph)}</a>`:"sem telefone";
-  return `<article class="card" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${ST[a.status]||a.status}</span></div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${me.role==="admin"?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div>${p?`<div class="mut">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open?`<div class="act"><button class="btn sm" data-a="done">Concluir</button>${me.role==="admin"?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
+  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open?`<div class="act"><button class="btn sm" data-a="done">Concluir</button>${adm?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
 }
 
 function novo(){
@@ -111,6 +140,7 @@ function novo(){
     catch(x){toast(err(x));b.disabled=false}};
 }
 
+const by=c=>`<h3>Por barbeiro</h3>${barbers.map(b=>{const g=p=>c.filter(x=>x.barber_id===b.id&&x.period===p).reduce((a,x)=>a+x.cuts,0);return `<div class="bb">${av(b)}<b>${esc(b.name)}</b><span><i>${g("dia")}</i>hoje</span><span><i>${g("mes")}</i>no mês</span><span><i>${g("ano")}</i>no ano</span></div>`}).join("")}`;
 async function res(){
   const V=$("#view");V.innerHTML="<p>Carregando…</p>";
   try{
@@ -120,7 +150,7 @@ async function res(){
       return `<div class="stat"><span>${l}</span><b>${n}</b><small>atendimentos · ${brl(v)}</small>${me.role==="admin"&&r.length?`<small>${r.map(x=>esc(nm(x.barber_id))+": "+x.cuts).join(" · ")}</small>`:""}</div>`}).join("");
     const lbD=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),lbM=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".","");
     const chart=(r,lb,t)=>{const mx=Math.max(1,...r.map(x=>x.cuts));return `<h3>${t}</h3><div class="bars">${r.map(x=>`<div class="col" title="${lb(x.bucket)}: ${x.cuts} atendimentos, ${brl(x.revenue)}"><b>${x.cuts}</b><div class="bw"><i style="height:${Math.max(3,x.cuts/mx*100)}%"></i></div><span>${lb(x.bucket)}</span></div>`).join("")}</div>`};
-    V.innerHTML=`<h2>Resultados</h2><p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}`;
+    V.innerHTML=`<h2>Resultados</h2><p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${me.role==="admin"?by(c):""}${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}`;
   }catch(e){V.textContent="Não foi possível carregar os resultados."}
 }
 if(sess)start();else loginView();
