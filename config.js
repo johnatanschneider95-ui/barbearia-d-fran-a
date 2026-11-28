@@ -11,5 +11,7 @@ const CFG={
   MAP_LATLNG:"", // coordenadas exatas da barbearia no Google Maps, ex.: -25.3200,-49.3100 (recomendado)
   MAP_EMBED:"",  // OU o endereço "src" do Google Maps > Compartilhar > Incorporar um mapa
   MAPS_LINK:"",  // link do Google Maps da barbearia (botão "Abrir no Google Maps")
+  TURNSTILE_KEY:"", // chave PÚBLICA do Cloudflare Turnstile (verificação "não sou um robô"). Vazio = desligado
+  REVIEW_LINK:"",   // link para avaliar a barbearia no Google (do seu Google Meu Negócio)
   GA_ID:""    // Google Analytics (ex.: G-XXXXXXXXXX). Deixe vazio para NÃO usar rastreamento
 };
