@@ -10,7 +10,7 @@ const CFG={
   EMAIL:"",   // e-mail para pedidos de privacidade (opcional; o WhatsApp já serve de canal)
   MAP_LATLNG:"", // coordenadas exatas da barbearia no Google Maps, ex.: -25.3200,-49.3100 (recomendado)
   MAP_EMBED:"",  // OU o endereço "src" do Google Maps > Compartilhar > Incorporar um mapa
-  MAPS_LINK:"",  // link do Google Maps da barbearia (botão "Abrir no Google Maps")
+  MAPS_LINK:"https://www.google.com/search?kgmid=/g/11sd1f656x&q=barbearia+d+fran%C3%A7a&hl=pt-BR",  // link do Google Maps da barbearia (botão "Abrir no Google Maps")
   TURNSTILE_KEY:"0x4AAAAAAGXg72l0ilhc519B", // chave PÚBLICA do Cloudflare Turnstile (verificação "não sou um robô"). Vazio = desligado
   REVIEW_LINK:"",   // link para avaliar a barbearia no Google (do seu Google Meu Negócio)
   GA_ID:""    // Google Analytics (ex.: G-XXXXXXXXXX). Deixe vazio para NÃO usar rastreamento

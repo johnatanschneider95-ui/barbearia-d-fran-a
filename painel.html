@@ -95,7 +95,7 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
  main{grid-column:2;grid-row:2;max-width:none;width:100%;margin:0;padding:26px 32px 60px}main>*{max-width:1000px}
 }
 /* ===== login ===== */
-.lg-bg{position:fixed;inset:0;z-index:0;background:url(img/hero.webp) 70% center/cover no-repeat;animation:kb 34s ease-in-out infinite alternate}
+.lg-bg{position:fixed;inset:0;z-index:0;background:url(img/fundo.webp) 70% center/cover no-repeat;animation:kb 34s ease-in-out infinite alternate}
 .lg-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.92) 0,rgba(0,0,0,.62) 42%,rgba(0,0,0,.1) 100%)}
 @keyframes kb{to{transform:scale(1.07)}}@keyframes shimmer{to{background-position:-200% 0}}
 .lg-str{position:fixed;z-index:1;pointer-events:none;width:560px;height:44px;background:linear-gradient(90deg,#6f5010,#f6dc7e 50%,#9a7316) 0 0/200% 100%;animation:shimmer 7s linear infinite;box-shadow:0 0 30px rgba(212,175,55,.35)}
@@ -113,6 +113,8 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 .pwrap{position:relative}.pwrap input{padding-right:92px}.pwrap button{position:absolute;right:6px;top:11px;background:none;border:0;color:var(--gold);padding:8px 10px;cursor:pointer;font:500 14px var(--sans)}
 @media(max-width:800px){.lg{justify-content:center;padding:24px 16px}.lg-bg::after{background:rgba(0,0,0,.72)}.lg-str{opacity:.7}}
 @media(prefers-reduced-motion:reduce){.lg-bg,.lg-str{animation:none!important}}
+#app.lgmode{display:block}
+.lg{max-width:none;margin:0;width:100%}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>
@@ -145,7 +147,7 @@ let clk=null;
 const known=()=>{try{return JSON.parse(localStorage.getItem("dfranca_known"))||{}}catch(e){return {}}};
 function remember(){try{const k=known();k[me.role==="admin"?"__admin":me.barber.name]=sess.em;localStorage.setItem("dfranca_known",JSON.stringify(k))}catch(e){}}
 function loginView(m){
-  $("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Escolha o seu perfil ou digite o e-mail para ver a agenda, os atendimentos e os resultados.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
+  $("#app").className="lgmode";$("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Escolha o seu perfil ou digite o e-mail para ver a agenda, os atendimentos e os resultados.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
   $("#eye").onclick=()=>{const p=$("#pw"),h=p.type==="password";p.type=h?"text":"password";$("#eye").textContent=h?"Ocultar":"Mostrar"};
   $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf .btn");b.disabled=true;$("#err").textContent="";
     try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
@@ -170,7 +172,7 @@ async function start(){
 function shell(){
   const adm=me.role==="admin",T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"],["folga","Folgas"],...(adm?[["gestao","Gestão"]]:[]),["conta","Conta"]];
   const dtx=()=>{const n=new Date();$("#dtx").textContent=n.toLocaleDateString("pt-BR",{timeZone:TZ,day:"numeric",month:"long",year:"numeric"});$("#tmx").textContent=n.toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})};
-  $("#app").innerHTML=`<nav class="tabs" role="tablist"><div class="sb-logo"><img src="img/logo.webp" alt="D'França Barbearia"></div>${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${svg(IC[k])}<span>${l}</span></button>`).join("")}<div class="sb-foot">${svg(CROWN)}<span>Qualidade e estilo em cada detalhe.</span></div></nav><header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><div class="dtp">${svg(IC.cal)}<span id="dtx"></span><i></i>${svg(IC.clk)}<span id="tmx"></span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><main id="view"></main>`;
+  $("#app").className="";$("#app").innerHTML=`<nav class="tabs" role="tablist"><div class="sb-logo"><img src="img/logo.webp" alt="D'França Barbearia"></div>${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${svg(IC[k])}<span>${l}</span></button>`).join("")}<div class="sb-foot">${svg(CROWN)}<span>Qualidade e estilo em cada detalhe.</span></div></nav><header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><div class="dtp">${svg(IC.cal)}<span id="dtx"></span><i></i>${svg(IC.clk)}<span id="tmx"></span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><main id="view"></main>`;
   dtx();clearInterval(clk);clk=setInterval(dtx,30000);
   $("#out").onclick=()=>logout();
   $("#al").onclick=()=>{alertOn=!alertOn;try{localStorage.setItem("dfranca_alert",alertOn?"on":"off")}catch(e){}$("#al").setAttribute("aria-pressed",alertOn);$("#al").textContent="Avisos "+(alertOn?"ligados":"desligados");
