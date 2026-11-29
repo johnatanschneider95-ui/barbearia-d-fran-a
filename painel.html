@@ -116,7 +116,7 @@ function shell(){
 }
 const view=()=>({agenda,novo,res,folga,gestao,conta}[tab])();
 
-let flt="all",mode="day";
+let flt="all",mode="next";
 const isoToday=()=>new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
 const pay=a=>Array.isArray(a.payments)?a.payments[0]:a.payments;
 const wk0=()=>{const d=new Date(day+"T12:00:00");d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
@@ -124,14 +124,14 @@ function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n*(mod
 function agenda(){
   const w=mode==="week",d=new Date(day+"T12:00:00"),a=wk0(),b=new Date(a);b.setDate(a.getDate()+6);
   const L=x=>x.toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
-  $("#view").innerHTML=`<h2>${w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="seg" role="group" aria-label="Período"><button data-m="day" aria-pressed="${!w}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  $("#view").innerHTML=`<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
   document.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{mode=x.dataset.m;agenda()});
   $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
   if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
   $("#list").onclick=onList;load();
 }
 async function load(){
-  const a=mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="week"?7:1));
+  const a=mode==="next"?new Date(Date.now()-36e5):mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="next"?30:mode==="week"?7:1));
   try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`)}
   catch(e){$("#list").textContent="Não foi possível carregar a agenda.";return}
   paint();
@@ -142,7 +142,9 @@ function paint(){
   $("#chips").innerHTML=[["all","Todos"],["open","A atender"],["done","Concluídos"],["x","Cancelados"]].map(([k,l])=>`<button class="chip2" aria-pressed="${flt===k}" data-f="${k}">${l}</button>`).join("");
   $("#chips").onclick=e=>{const b=e.target.closest("[data-f]");if(b){flt=b.dataset.f;paint()}};
   const ok={all:()=>true,open:opn,done:r=>r.status==="completed",x:r=>["cancelled","no_show"].includes(r.status)}[flt],L=rows.filter(ok);let h="";
-  if(mode==="week"){for(let i=0;i<7;i++){const d=wk0();d.setDate(d.getDate()+i);const k=d.toLocaleDateString("sv-SE"),g=L.filter(r=>new Date(r.starts_at).toLocaleDateString("sv-SE",{timeZone:TZ})===k);
+  if(mode==="next"){const G={};L.filter(r=>opn(r)).forEach(r=>{const k=new Date(r.starts_at).toLocaleDateString("sv-SE",{timeZone:TZ});(G[k]=G[k]||[]).push(r)});
+    h=Object.keys(G).sort().map(k=>`<h3 class="dh">${new Date(k+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})}</h3>`+G[k].map(card).join("")).join("")||'<p class="mut">Nenhum agendamento nos próximos 30 dias.</p>'}
+  else if(mode==="week"){for(let i=0;i<7;i++){const d=wk0();d.setDate(d.getDate()+i);const k=d.toLocaleDateString("sv-SE"),g=L.filter(r=>new Date(r.starts_at).toLocaleDateString("sv-SE",{timeZone:TZ})===k);
       h+=`<h3 class="dh">${d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit"})}</h3>`+(g.length?g.map(card).join(""):'<p class="mut">Sem agendamentos.</p>')}}
   else{const nx=day===isoToday()?rows.find(r=>opn(r)&&new Date(r.ends_at)>new Date()):null;
     h=(nx?`<div class="next">Próximo: <b>${hm(nx.starts_at)}</b> · ${esc(nx.clients.name)} · ${esc(nx.services.name)}</div>`:"")+(L.length?L.map(card).join(""):'<p class="mut">Nenhum atendimento aqui.</p>')}
