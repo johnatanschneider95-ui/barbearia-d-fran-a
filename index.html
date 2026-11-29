@@ -380,7 +380,7 @@ async function book(){
   if(!CFG.TURNSTILE_KEY)return api("rpc/create_appointment",{method:"POST",body:JSON.stringify(b)});
   const r=await fetch(CFG.URL+"/functions/v1/book",{method:"POST",headers:{"Content-Type":"application/json",apikey:CFG.KEY},body:JSON.stringify({token:S.ts,...b})});
   if(r.status===404)return api("rpc/create_appointment",{method:"POST",body:JSON.stringify(b)});
-  const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||"erro");return j}
+  const j=await r.json().catch(()=>({}));if(!r.ok||!j.id)throw new Error(j.error||("resposta "+r.status));return j}
 async function confirmar(wa){
   const btn=$("#ok");btn.disabled=true;btn.textContent="Confirmando…";$("#msg").textContent="";
   try{
@@ -388,7 +388,7 @@ async function confirmar(wa){
     go(4);if(wa&&CFG.WHATSAPP)setTimeout(()=>{location.href=waUrl()},900);
   }catch(e){
     if(window.turnstile&&S.tw!=null){try{turnstile.reset(S.tw)}catch(x){}S.ts=null}
-    const m=ERR[e.message]||"Não foi possível agendar. Tente novamente.";
+    const m=ERR[e.message]||("Não foi possível agendar. Tente novamente. (detalhe: "+String(e.message).slice(0,140)+")");
     $("#msg").textContent=m;btn.disabled=false;btn.textContent="Confirmar agendamento";
     if(["horario_ocupado","horario_passado","horario_bloqueado","horario_em_pausa"].includes(e.message))setTimeout(()=>go(2),1800);
   }
