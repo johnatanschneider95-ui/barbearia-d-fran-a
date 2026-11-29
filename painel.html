@@ -64,6 +64,55 @@ textarea{width:100%;background:#000;border:1px solid var(--line);color:#fff;padd
 .fb{flex-basis:100%;height:4px;background:#222}.fb i{display:block;height:100%;background:var(--gold)}.cm{width:84px;margin:0;padding:6px 8px}.off{opacity:.55}
 .al[aria-pressed=true]{border-color:#6fd68a;color:#6fd68a}
 .top{gap:8px}.top .btn.sm{padding:7px 10px;font-size:13px}
+
+/* ===== visual de luxo: preto e dourado ===== */
+body{background:radial-gradient(900px 500px at 85% -5%,rgba(212,175,55,.13),transparent 60%),#050505;background-attachment:fixed}
+.btn{background:linear-gradient(180deg,#f6dc7e,#c99a2e);color:#1a1200;border:0;border-radius:999px;font-weight:600;box-shadow:0 4px 18px rgba(212,175,55,.2);transition:transform .2s,box-shadow .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 26px rgba(212,175,55,.32)}
+.btn.ghost{background:rgba(0,0,0,.35);color:var(--gold);border:1px solid rgba(212,175,55,.6);box-shadow:none}
+.btn.sm{padding:8px 16px}
+input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color:#3a3220}
+.card,.stat,.sum2>div,.bb,.fr,.next{border:1px solid rgba(212,175,55,.28);border-radius:14px;background:linear-gradient(160deg,rgba(30,23,9,.82),rgba(8,8,8,.92))}
+.card{border-left-width:4px}
+.badge{border-radius:999px}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:12px}
+.tabs svg,.sb-foot svg,.dtp svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sb-logo,.sb-foot{display:none}
+.top{background:rgba(5,5,5,.88);backdrop-filter:blur(8px);border-bottom:1px solid rgba(212,175,55,.2)}
+.dtp{display:none;align-items:center;gap:10px;border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:8px 18px;color:#f1e6c0;font-size:14px;white-space:nowrap}.dtp i{width:1px;height:16px;background:rgba(212,175,55,.5)}
+@media(min-width:760px){.dtp{display:flex}}
+@media(max-width:899px){.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(5,5,5,.96);border-top:1px solid rgba(212,175,55,.3);border-bottom:0;padding:0 0 env(safe-area-inset-bottom,0);justify-content:space-around}
+ .tabs button{flex:1;flex-direction:column;gap:3px;padding:9px 2px;font-size:11.5px;min-width:56px}.tabs svg{width:22px;height:22px}main{padding-bottom:110px}#toast{bottom:88px}}
+@media(min-width:900px){
+ #app{display:grid;grid-template-columns:262px 1fr;grid-template-rows:auto 1fr}
+ .tabs{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:22px 16px;border:0;border-right:1px solid rgba(212,175,55,.28);background:linear-gradient(180deg,rgba(28,21,8,.97),rgba(6,6,6,.99));overflow-y:auto}
+ .sb-logo{display:block;text-align:center;margin-bottom:20px}.sb-logo img{width:128px;height:128px;border-radius:50%;box-shadow:0 0 36px rgba(212,175,55,.25)}
+ .tabs button{justify-content:flex-start;padding:13px 16px;border-radius:14px;border:0;font-size:16px;color:#e8e0c8;text-align:left;transition:background .25s}
+ .tabs button:hover{background:rgba(212,175,55,.1)}
+ .tabs button[aria-selected=true]{background:linear-gradient(180deg,#f6dc7e,#c99a2e);color:#1a1200;font-weight:600}
+ .sb-foot{display:block;margin-top:auto;border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:14px;text-align:center;color:var(--gold);font-size:14px}.sb-foot svg{margin:0 auto 6px;display:block;fill:var(--gold);stroke:none}
+ .top{grid-column:2;grid-row:1;padding:14px 32px}
+ main{grid-column:2;grid-row:2;max-width:none;width:100%;margin:0;padding:26px 32px 60px}main>*{max-width:1000px}
+}
+/* ===== login ===== */
+.lg-bg{position:fixed;inset:0;z-index:0;background:url(img/hero.webp) 70% center/cover no-repeat;animation:kb 34s ease-in-out infinite alternate}
+.lg-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.92) 0,rgba(0,0,0,.62) 42%,rgba(0,0,0,.1) 100%)}
+@keyframes kb{to{transform:scale(1.07)}}@keyframes shimmer{to{background-position:-200% 0}}
+.lg-str{position:fixed;z-index:1;pointer-events:none;width:560px;height:44px;background:linear-gradient(90deg,#6f5010,#f6dc7e 50%,#9a7316) 0 0/200% 100%;animation:shimmer 7s linear infinite;box-shadow:0 0 30px rgba(212,175,55,.35)}
+.lg-str.a{top:64px;left:-190px;transform:rotate(-45deg)}.lg-str.b{bottom:64px;right:-190px;transform:rotate(-45deg)}
+.lg{position:relative;z-index:2;min-height:100vh;display:flex;align-items:center;padding:36px 6vw}
+.lg-card{width:min(450px,100%);background:rgba(10,8,4,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(212,175,55,.5);border-radius:22px;padding:30px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 46px rgba(212,175,55,.1)}
+.lg-card>*{animation:up .75s cubic-bezier(.2,.7,.2,1) backwards}
+.lg-card>:nth-child(2){animation-delay:.08s}.lg-card>:nth-child(3){animation-delay:.16s}.lg-card>:nth-child(4){animation-delay:.24s}.lg-card>:nth-child(5){animation-delay:.32s}.lg-card>:nth-child(6){animation-delay:.4s}
+.lg-brand{display:flex;align-items:center;gap:14px;margin-bottom:14px}.lg-brand img{width:68px;height:68px;border-radius:50%;box-shadow:0 0 28px rgba(212,175,55,.3)}
+.lg-brand b{display:block;font:700 30px/1 var(--serif);color:var(--gold)}.lg-brand small{letter-spacing:.3em;text-transform:uppercase;font-size:11px;color:var(--mut)}
+.lg-card h1{font-size:34px;color:#fff;margin-bottom:6px}
+.team{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px}
+.tile{background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:10px 12px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px;font:500 14px var(--sans);transition:transform .25s,border-color .25s,background .25s}
+.tile:hover,.tile.on{border-color:var(--gold);transform:translateY(-3px);background:rgba(212,175,55,.1)}.tile .av svg{width:22px;height:22px;fill:var(--gold)}
+.pwrap{position:relative}.pwrap input{padding-right:92px}.pwrap button{position:absolute;right:6px;top:11px;background:none;border:0;color:var(--gold);padding:8px 10px;cursor:pointer;font:500 14px var(--sans)}
+@media(max-width:800px){.lg{justify-content:center;padding:24px 16px}.lg-bg::after{background:rgba(0,0,0,.72)}.lg-str{opacity:.7}}
+@media(prefers-reduced-motion:reduce){.lg-bg,.lg-str{animation:none!important}}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>
@@ -82,31 +131,47 @@ try{sess=JSON.parse(localStorage.getItem(SK))}catch(e){}
 
 async function auth(path,body){const r=await fetch(CFG.URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:CFG.KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.error_description||"erro");return j}
-function save(j){sess={at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000-30000,uid:j.user.id};try{localStorage.setItem(SK,JSON.stringify(sess))}catch(e){}}
+function save(j){sess={at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000-30000,uid:j.user.id,em:j.user.email};try{localStorage.setItem(SK,JSON.stringify(sess))}catch(e){}}
 async function token(){if(Date.now()>sess.exp){try{save(await auth("token?grant_type=refresh_token",{refresh_token:sess.rt}))}catch(e){logout("Sua sessão expirou. Entre novamente.");throw e}}return sess.at}
 async function db(path,opt={}){const t=await token();const r=await fetch(CFG.URL+"/rest/v1/"+path,{...opt,headers:{apikey:CFG.KEY,Authorization:"Bearer "+t,"Content-Type":"application/json",...(opt.headers||{})}});
   const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"erro");return j}
 const rpc=(fn,b)=>db("rpc/"+fn,{method:"POST",body:JSON.stringify(b)});
-function logout(m){clearInterval(aTimer);aTimer=null;if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.KEY,Authorization:"Bearer "+sess.at}}).catch(()=>{})}
+function logout(m){clearInterval(aTimer);aTimer=null;clearInterval(clk);if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.KEY,Authorization:"Bearer "+sess.at}}).catch(()=>{})}
   sess=null;try{localStorage.removeItem(SK)}catch(e){}loginView(m)}
 
+const IC={agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',novo:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',res:'<path d="M5 20V11M12 20V4M19 20v-6"/>',folga:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',gestao:'<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',clk:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const CROWN='<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+let clk=null;
+const known=()=>{try{return JSON.parse(localStorage.getItem("dfranca_known"))||{}}catch(e){return {}}};
+function remember(){try{const k=known();k[me.role==="admin"?"__admin":me.barber.name]=sess.em;localStorage.setItem("dfranca_known",JSON.stringify(k))}catch(e){}}
 function loginView(m){
-  $("#app").innerHTML=`<div class="lbg" aria-hidden="true"><i class="ring"></i><img src="img/logo.webp" alt=""></div><div class="pole"></div><div class="login"><h1>Painel D'França</h1><p class="mut">Acesso da equipe.</p><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<input id="pw" type="password" autocomplete="current-password" required></label><button class="btn">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></div>`;
-  $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf button");b.disabled=true;$("#err").textContent="";
+  $("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Escolha o seu perfil ou digite o e-mail para ver a agenda, os atendimentos e os resultados.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
+  $("#eye").onclick=()=>{const p=$("#pw"),h=p.type==="password";p.type=h?"text":"password";$("#eye").textContent=h?"Ocultar":"Mostrar"};
+  $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf .btn");b.disabled=true;$("#err").textContent="";
     try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
     catch(x){$("#err").textContent=ERR[x.message]||"Não foi possível entrar. Tente novamente.";b.disabled=false}};
+  loadTeam();
+}
+async function loadTeam(){
+  const t=$("#team");if(!t)return;let bs=[];
+  try{bs=await fetch(CFG.URL+"/rest/v1/barbers?select=name,photo_path&active=eq.true&order=name",{headers:{apikey:CFG.KEY}}).then(r=>r.json())}catch(e){}
+  if(!Array.isArray(bs))bs=[];if(!$("#team"))return;
+  t.innerHTML=[`<button type="button" class="tile" data-k="__admin"><span class="av">${svg(CROWN)}</span><b>Dono</b></button>`].concat(bs.map(b=>`<button type="button" class="tile" data-k="${esc(b.name)}">${av(b,"av")}<b>${esc(b.name)}</b></button>`)).join("");
+  t.onclick=e=>{const b=e.target.closest(".tile");if(!b)return;t.querySelectorAll(".tile").forEach(x=>x.classList.toggle("on",x===b));const em=known()[b.dataset.k]||"";$("#em").value=em;(em?$("#pw"):$("#em")).focus()};
 }
 async function start(){
   try{
     const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
     [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
-    shell();
+    shell();remember();
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
 function shell(){
   const adm=me.role==="admin",T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"],["folga","Folgas"],...(adm?[["gestao","Gestão"]]:[]),["conta","Conta"]];
-  $("#app").innerHTML=`<header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><nav class="tabs" role="tablist">${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${l}</button>`).join("")}</nav><main id="view"></main>`;
+  const dtx=()=>{const n=new Date();$("#dtx").textContent=n.toLocaleDateString("pt-BR",{timeZone:TZ,day:"numeric",month:"long",year:"numeric"});$("#tmx").textContent=n.toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})};
+  $("#app").innerHTML=`<nav class="tabs" role="tablist"><div class="sb-logo"><img src="img/logo.webp" alt="D'França Barbearia"></div>${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${svg(IC[k])}<span>${l}</span></button>`).join("")}<div class="sb-foot">${svg(CROWN)}<span>Qualidade e estilo em cada detalhe.</span></div></nav><header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><div class="dtp">${svg(IC.cal)}<span id="dtx"></span><i></i>${svg(IC.clk)}<span id="tmx"></span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><main id="view"></main>`;
+  dtx();clearInterval(clk);clk=setInterval(dtx,30000);
   $("#out").onclick=()=>logout();
   $("#al").onclick=()=>{alertOn=!alertOn;try{localStorage.setItem("dfranca_alert",alertOn?"on":"off")}catch(e){}$("#al").setAttribute("aria-pressed",alertOn);$("#al").textContent="Avisos "+(alertOn?"ligados":"desligados");
     if(alertOn){beep();if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();toast("Você será avisado a cada novo agendamento.")}};
