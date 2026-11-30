@@ -96,7 +96,7 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 }
 /* ===== login ===== */
 .lg-bg{position:fixed;inset:0;z-index:0;background:url(img/fundo.webp) 70% center/cover no-repeat;animation:kb 34s ease-in-out infinite alternate}
-.lg-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.92) 0,rgba(0,0,0,.62) 42%,rgba(0,0,0,.1) 100%)}
+.lg-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.7) 0,rgba(0,0,0,.34) 42%,rgba(0,0,0,0) 78%)}
 @keyframes kb{to{transform:scale(1.07)}}@keyframes shimmer{to{background-position:-200% 0}}
 .lg-str{position:fixed;z-index:1;pointer-events:none;width:560px;height:44px;background:linear-gradient(90deg,#6f5010,#f6dc7e 50%,#9a7316) 0 0/200% 100%;animation:shimmer 7s linear infinite;box-shadow:0 0 30px rgba(212,175,55,.35)}
 .lg-str.a{top:64px;left:-190px;transform:rotate(-45deg)}.lg-str.b{bottom:64px;right:-190px;transform:rotate(-45deg)}
@@ -115,6 +115,7 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 @media(prefers-reduced-motion:reduce){.lg-bg,.lg-str{animation:none!important}}
 #app.lgmode{display:block}
 .lg{max-width:none;margin:0;width:100%}
+@media(max-width:800px){.lg-bg{background-image:url(img/fundo-m.webp);background-position:center}.lg-bg::after{background:rgba(0,0,0,.55)}}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script>

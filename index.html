@@ -138,13 +138,13 @@ nav a.btn{margin-left:22px;color:var(--gold)}nav a.btn::after{display:none}
 .hero{min-height:90vh}.hero::before{display:none}
 .hbg{position:absolute;inset:0}
 .hbg img{width:100%;height:100%;object-fit:cover;object-position:72% center}
-.hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.6) 32%,transparent 80%),linear-gradient(0deg,#000,transparent 28%)}
+.hbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.22) 38%,transparent 72%),linear-gradient(0deg,#000,transparent 22%)}
 .hcopy{max-width:540px;position:relative;z-index:1}
 .eyebrow{font:500 13px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:18px;animation:up 1s var(--ease) backwards}
 .hero h1{font:600 clamp(46px,7.4vw,92px)/1 var(--serif);letter-spacing:-.01em}
 .hero h1 em{display:block;font-style:normal;background:linear-gradient(110deg,#b8902a 30%,#fff3b0 50%,#b8902a 70%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 5s linear infinite}
 .hero p.sub{font:400 18px/1.6 var(--sans);font-style:normal;color:#ddd;margin:22px 0 32px}
-@media(max-width:760px){.hbg{inset:0}.hbg img{opacity:.5}.hbg::after{background:linear-gradient(0deg,#000,rgba(0,0,0,.45))}}
+@media(max-width:760px){.hbg{inset:0}.hbg img{opacity:.62}.hbg::after{background:linear-gradient(0deg,#000,rgba(0,0,0,.45))}}
 #agendar{padding:0 0 72px;border:0;background:#000;margin-top:-48px;position:relative;z-index:2}
 .panel{background:rgba(14,14,14,.97);border:1px solid var(--line);padding:34px}
 .panel h2{margin-bottom:22px}
@@ -209,7 +209,7 @@ nav a.staff{margin-left:18px;font-size:13px;color:var(--mut);border:1px solid va
 <nav><a class="h" href="#topo">Início</a><a class="h" href="#servicos">Serviços</a><a class="h" href="#equipe">Barbeiros</a><a class="h" href="#info">Contato</a><a class="btn ghost sm" href="#agendar">Agendar</a><a class="staff" href="painel.html"><span class="long">Acesso da equipe</span><span class="short">Equipe</span></a></nav></div></header>
 
 <main id="conteudo" tabindex="-1">
-<section class="hero" id="topo"><div class="hbg"><img src="img/fundo.webp" alt="Interior da barbearia com cadeira de barbeiro, bancada e quadros decorativos"></div><div class="wrap"><div class="hcopy">
+<section class="hero" id="topo"><div class="hbg"><picture><source media="(max-width:760px)" srcset="img/fundo-m.webp"><img src="img/fundo.webp" alt="Interior da D'França Barbearia com cadeira de barbeiro, poste e letreiro dourado" fetchpriority="high"></picture></div><div class="wrap"><div class="hcopy">
 <div class="eyebrow">Desde 2022 · Almirante Tamandaré</div>
 <h1>Seu estilo,<em>nossa assinatura.</em></h1>
 <p class="sub">Agende seu horário online, escolha o seu barbeiro e venha viver a experiência D'França.</p>
