@@ -281,11 +281,25 @@ h2.ct::after{transform:scaleX(-1)}
 .hcard table{max-width:none}.hcard #addr{margin-top:14px;color:#e9dfc2}
 .wa{width:62px;height:62px;padding:0;border-radius:50%;place-items:center;background:#25D366;color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.55)}
 .wa svg{width:34px;height:34px;fill:currentColor}
+.stbar{display:flex;align-items:center;justify-content:center;gap:8px;padding:5px 12px;font-size:12.5px;background:rgba(0,0,0,.65);border-bottom:1px solid rgba(212,175,55,.2);color:#f1e6c0}
+.stbar[hidden]{display:none}
+.stbar i{width:8px;height:8px;border-radius:50%;background:#6fd68a;animation:pulseG 2s infinite}
+.stbar.off i{background:#ff8a8a;animation:none}.stbar.pa i{background:#f0cf6a;animation:none}
+@keyframes pulseG{0%{box-shadow:0 0 0 0 rgba(111,214,138,.7)}70%,100%{box-shadow:0 0 0 7px rgba(111,214,138,0)}}
+@media(max-width:760px){.info{grid-template-columns:1fr}.hcard{padding:18px}.hcard h3{font-size:19px;margin-bottom:10px}.hcard td{padding:7px 0;font-size:15px}.mapbox{min-height:230px;padding:18px}.mapbox iframe{min-height:240px}}
+@media(max-width:560px){
+ #svcList{grid-template-columns:1fr 1fr;gap:10px}
+ .sc-b{padding:92px 12px 12px;min-height:0}.sc.np .sc-b{padding-top:14px}
+ .sc .sp{left:0;right:0;top:0;bottom:auto;width:100%;height:86px;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
+ .sc h3{font-size:16.5px;line-height:1.2}.sc .pr{font-size:16px}
+ .slot{min-height:0}.slot .meta{position:static;opacity:1;transform:none;font-size:12px}.slot .desc{display:none}
+ .sc:hover{transform:none}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#conteudo">Pular para o conteúdo</a>
-<header><div class="wrap"><a class="brand" href="#topo"><img src="img/logo.webp" alt="" width="46" height="46"><span>D'França<small>Barbearia</small></span></a>
+<header><div class="stbar" id="stbar" hidden><i></i><span id="sttx"></span></div><div class="wrap"><a class="brand" href="#topo"><img src="img/logo.webp" alt="" width="46" height="46"><span>D'França<small>Barbearia</small></span></a>
 <nav><a class="h" href="#topo">Início</a><a class="h" href="#servicos">Serviços</a><a class="h" href="#equipe">Barbeiros</a><a class="h" href="#info">Contato</a><a class="btn sm" href="#agendar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agendar</a><a class="staff" href="painel.html"><span class="long">Acesso da equipe</span><span class="short">Equipe</span></a></nav><button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button></div><div class="mnav" id="mnav"><a href="#topo">Início</a><a href="#servicos">Serviços</a><a href="#equipe">Barbeiros</a><a href="#info">Contato</a><a href="painel.html">Acesso da equipe</a></div></header>
 
 <main id="conteudo" tabindex="-1">
@@ -342,7 +356,7 @@ async function init(){
     (await api("business_hours?select=*&order=weekday")).forEach(h=>hours[h.weekday]=h);
   }catch(e){$("#msg").textContent="Não foi possível carregar os dados. Tente novamente em instantes.";return}
   try{(await api("business_settings?select=key,value")).forEach(c=>{if(c.key==="slot_minutes")STEP=+c.value;if(c.key==="overrun_min")OVER=+c.value})}catch(e){}
-  $("#svcList").innerHTML=services.map(s=>{const k=slug(s.name),im=SVC_IMG[k];return `<article class="sc" role="button" tabindex="0" data-s="${s.id}" aria-label="${esc(s.name)}, ${esc(pr(s))}. Agendar este serviço">${im?`<i class="sp" style="background-image:url(${im})" aria-hidden="true"></i>`:""}<div class="sc-b"><h3>${esc(s.name)}</h3><span class="pr">${pr(s)}</span><div class="slot"><span class="meta">${s.duration_min} min</span>${SVC_DESC[k]?`<p class="desc">${esc(SVC_DESC[k])} <u>Agendar →</u></p>`:""}</div></div></article>`}).join("");
+  $("#svcList").innerHTML=services.map(s=>{const k=slug(s.name),im=SVC_IMG[k];return `<article class="sc${im?"":" np"}" role="button" tabindex="0" data-s="${s.id}" aria-label="${esc(s.name)}, ${esc(pr(s))}. Agendar este serviço">${im?`<i class="sp" style="background-image:url(${im})" aria-hidden="true"></i>`:""}<div class="sc-b"><h3>${esc(s.name)}</h3><span class="pr">${pr(s)}</span><div class="slot"><span class="meta">${s.duration_min} min</span>${SVC_DESC[k]?`<p class="desc">${esc(SVC_DESC[k])} <u>Agendar →</u></p>`:""}</div></div></article>`}).join("");
   $("#svcList").onclick=e=>{const c=e.target.closest(".sc");if(c)pick(c.dataset.s)};
   $("#svcList").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const c=e.target.closest(".sc");if(c){e.preventDefault();pick(c.dataset.s)}}};
   $("#barbList").innerHTML=barbers.map(b=>`<article class="tm">${photo(b)}<div><h3>${esc(b.name)}</h3><b class="role">Barbeiro Profissional</b><p>${esc(b.bio||"")}</p></div></article>`).join("");
@@ -351,11 +365,22 @@ async function init(){
   if(CFG.ADDRESS)$("#addr").innerHTML=`${esc(CFG.ADDRESS)} · <a href="${mapLink()}" target="_blank" rel="noopener" style="color:var(--gold)">Abrir no mapa</a>`;
   if(CFG.INSTAGRAM)$("#social").innerHTML=`<a href="${esc(CFG.INSTAGRAM)}" target="_blank" rel="noopener" style="color:var(--gold)">Instagram</a>`;
   if(CFG.WHATSAPP){const w=$("#waBtn");w.href="https://wa.me/"+CFG.WHATSAPP;w.style.display="grid"}
-  $("#yr").textContent=new Date().getFullYear();emp();cookies();
+  $("#yr").textContent=new Date().getFullYear();emp();cookies();openStatus();setInterval(openStatus,60000);
   const w=CFG.WHATSAPP,tel=w?`(${w.slice(2,4)}) ${w.slice(4,9)}-${w.slice(9)}`:"";
   $("#fct").innerHTML=(w?`<a href="https://wa.me/${w}" target="_blank" rel="noopener">${tel}</a>`:"")+(CFG.ADDRESS?`<span>${esc(CFG.ADDRESS)}</span>`:"");
     if(CFG.REVIEW_LINK)$("#fct").insertAdjacentHTML("beforeend",`<a href="${esc(CFG.REVIEW_LINK)}" target="_blank" rel="noopener">Avalie a barbearia no Google</a>`);
   render();fx();
+}
+function openStatus(){
+  const el=$("#stbar");if(!el||!Object.keys(hours).length)return;
+  const P=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Sao_Paulo",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const wd=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(P.weekday),now=+P.hour*60+ +P.minute,m=t=>{const a=t.split(":");return +a[0]*60+ +a[1]},hh=t=>t.slice(0,5),H=hours[wd];
+  let msg="",open=false,pause=false;
+  if(H&&H.is_open){const o=m(H.open_time),c=m(H.close_time);
+    if(now>=o&&now<c){if(H.break_start&&now>=m(H.break_start)&&now<m(H.break_end)){pause=true;msg=`Em pausa · volta às ${hh(H.break_end)}`}else{open=true;msg=`Aberto agora · fecha às ${hh(H.close_time)}`}}
+    else if(now<o)msg=`Fechado · abre hoje às ${hh(H.open_time)}`}
+  if(!msg){for(let k=1;k<=7;k++){const d=(wd+k)%7,x=hours[d];if(x&&x.is_open){msg=`Fechado · abre ${k===1?"amanhã":DIAS[d].toLowerCase()} às ${hh(x.open_time)}`;break}}}
+  el.hidden=false;el.className="stbar"+(open?"":pause?" pa":" off");$("#sttx").textContent=msg||"Fechado";
 }
 function emp(){const a=[];if(CFG.RAZAO)a.push(esc(CFG.RAZAO));if(CFG.CNPJ)a.push("CNPJ "+esc(CFG.CNPJ));if(CFG.ADDRESS)a.push(esc(CFG.ADDRESS));$("#emp").innerHTML=a.join(" · ")}
 const mq=()=>CFG.MAP_LATLNG||("D'França Barbearia, "+CFG.ADDRESS);
