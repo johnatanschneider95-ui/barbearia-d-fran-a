@@ -1,0 +1,51 @@
+# D'França — migração AppBarber → WebCore Barber PRO
+
+## Decisões de segurança e continuidade
+- Mesmo repositório e projeto Supabase atualmente usados pela D'França. Branch `webcore-barber-pro`, sem merge em `main`.
+- O site e `painel.html` permanecem inalterados. `gestao-pro.html` reutiliza a sessão existente, somente para perfil admin; as novas tabelas têm isolamento por RLS. Não publicar como substituto antes da homologação.
+- SQL aditivo proposto em `supabase/migrations/20261217_webcore_barber_pro.sql`. Revisar a estrutura real de `profiles`, papéis e permissões e aplicar primeiro a uma cópia/branch de banco autorizada. Não executar em produção antes de backup, teste de restauração e aprovação.
+- Nenhum dado pessoal, arquivo de exportação, chave ou credencial deve ser commitado neste repositório (que é público). Dados da migração deverão ficar no próprio Supabase protegido. Não importar senhas, cartões completos, tokens, CPF, prontuários ou identificadores desnecessários. Contas da equipe permanecem com as credenciais atuais; novos acessos devem ser criados de modo seguro.
+- AppBarber deve permanecer operando e não deve receber nenhuma edição, cancelamento, fechamento, envio ou exclusão.
+
+## Exportação — solicitar ao titular da D'França
+O fornecedor informa no site oficial que exporta a base mediante contato pelo chat. Solicitar o arquivo de exportação mais completo disponível, preferencialmente CSV/XLSX (uma tabela por arquivo), dicionário de colunas, identificadores, relacionamentos e fuso. Não pressupor que todos os conjuntos sejam exportáveis. Pedir os seguintes dados do estabelecimento, inclusive inativos e histórico quando disponibilizado:
+1. Serviços: identificadores, categoria, preço, duração, disponibilidade, comissão padrão, regras por profissional.
+2. Profissionais: cadastro operacional, vínculo com serviços, horários/folgas, percentuais e valores fixos por item, regras de remuneração e dedução.
+3. Produtos: referência/SKU, descrição, categoria, venda, custo, saldo, estoque mínimo, fornecedor, validade, variantes e comissões. Incluir camiseta, boné e demais itens efetivamente cadastrados.
+4. Clientes: nome, telefone, e-mail quando necessário, preferências, consentimentos e histórico de atendimento. Omitir credenciais, documentos pessoais desnecessários e dados sensíveis.
+5. Agenda: identificadores, cliente, serviço, profissional, início/fim, status, origem, recorrência, lista de espera, bloqueios e agendamentos futuros.
+6. Comandas: número, status, datas, cliente, itens, profissional, quantidade, preço unitário, desconto, cortesia e comissão histórica; incluir comandas abertas e canceladas.
+7. Caixa e financeiro: sessões, abertura/fechamento, extrato de entradas/saídas, pagamentos, métodos, contas, vencimentos, saldo, vales, adiantamentos e comissão paga/a pagar (não dados de cartão).
+8. Inventário: movimentações, custos e fornecedores, inventário inicial, ajustes e perdas.
+9. Pacotes, assinaturas, créditos, utilizações, expiração, fidelidade e cupons.
+10. Configuração operacional: intervalos, horário de funcionamento, permissões, regras de antecedência, cancelamento, lembretes, taxas e restrições.
+11. Campanhas, avaliações e documentos operacionais não sensíveis, se utilizados e exportáveis.
+
+## Importação e reconciliação
+- Receber arquivos oficiais e verificar quantidade por entidade, intervalo de datas, separador, IDs, totais, moeda e timezone America/Sao_Paulo. Normalizar valores em centavos e não inventar valores faltantes.
+- O módulo da primeira etapa lê CSV UTF-8 (exportações XLSX devem ser salvas como CSV). Permite até 5.000 linhas / 5 MB por lote; lotes maiores precisam ser divididos preservando os cabeçalhos e IDs.
+- Importação em staging privada com SHA-256 e identificador de lote. Produtos podem ser mapeados a partir de cabeçalhos comuns e aplicados explicitamente após conferência; não sobrescreve registros existentes; duplicados ou inválidos ficam em revisão. Saldo não informado fica desconhecido, não zero. Os demais conjuntos ficam em staging até validar as tabelas reais e construir seus adaptadores. A migração financeira histórica não deve gerar nova receita, comissão ou movimentação de caixa.
+- Mapear IDs externos para os IDs existentes em vez de substituir clientes/profissionais/serviços automaticamente. Conferir nomes normalizados, telefone (somente quando autorizado), IDs originais e validar relações/referências. Manter vigências e comissões antigas no momento da venda sem recalcular o passado.
+- Revisar as taxas de cartões, descontos, vales e saldos de comissões por profissional; reconciliar totais e contagens por período com relatórios de origem. Comparar estoque contábil com contagem física, inclusive camiseta e boné.
+- Após importação inicial, obter exportação incremental final das alterações entre o snapshot inicial e a virada. Testar conflito de horário e todos os caminhos de cancelamento, encaixe, comanda, caixa, estoque, assinatura e pagamentos.
+- Definir data de corte com o proprietário. Manter acesso de consulta ao AppBarber até reconciliação e plano de rollback concluídos. Nunca cancelar a assinatura automaticamente.
+
+## Inventário de entrega
+| Módulo | Nesta primeira etapa | Próxima etapa |
+|---|---|---|
+| Agenda | Link ao painel existente | grade por profissional, fila e listas, recorrência, bloqueios e alertas |
+| Serviços/equipe | consulta ao cadastro real existente | permissões por perfil e regras específicas |
+| Produtos | cadastro/edição, custo/preço, SKU, comissão | variantes, fornecedor, estoque mínimo, vendas |
+| Estoque | contagem, entrada, saída e extrato (RPC com lock, saldo e idempotência) | inventário/validade |
+| Comissões | consulta ao percentual existente e novas regras com vigência | motor por item, fechamento, vales e pagamentos |
+| Importação | leitor CSV, remoção de cabeçalhos restritos, staging, revisão e aplicação de produtos | adaptadores e reconciliação dos demais conjuntos |
+| Comandas/caixa/PDV | painel atual continua disponível | comandas, itens, pagamento dividido, abertura/fechamento, entradas/saídas, auditoria |
+| Clientes/financeiro | estruturas originais mantidas | CRM, crédito, contas a pagar/receber, fluxo, relatórios |
+| Pacotes/assinaturas | levantamento de requisitos | créditos, uso, renovação e cobrança |
+| Marketing/fidelidade | levantamento de requisitos | cupons, pontos, lembretes, avaliações e campanhas |
+| Extras | sem app do cliente | WhatsApp integrado, relatórios e automação mediante integrações habilitadas |
+
+## Testes
+`node --test tests/pro-core.test.cjs`: análise de CSV brasileiro, campos faltantes, números monetários, comissão, exclusão de cabeçalhos e rejeição de CSV estruturalmente inválido.
+- Validar a migração SQL em banco de testes com a estrutura real antes de deploy. Testar RLS como anon, profissional e admin, idempotência, concorrência e aplicação de lote.
+- Conferir navegador mobile e desktop, mensagens de erros e acesso com a sessão real do painel (sem divulgar credenciais).

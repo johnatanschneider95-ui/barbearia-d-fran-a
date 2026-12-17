@@ -1,0 +1,13 @@
+# Never commit migration exports, actual client data or server credentials.
+private-imports/
+migration-exports/
+.env
+.env.*
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.dump
+*.sql.gz
+*.pem
+node_modules/
