@@ -19,6 +19,7 @@ create table public.wcb_products (
  active boolean not null default true,
  created_at timestamptz not null default now()
 );
+alter table public.wcb_products enable row level security;
 create unique index wcb_products_sku_uq on public.wcb_products(lower(btrim(sku))) where nullif(btrim(sku),'') is not null;
 create unique index wcb_products_source_uq on public.wcb_products(source_id) where source_id is not null;
 create table public.wcb_stock_movements (
@@ -31,6 +32,7 @@ create table public.wcb_stock_movements (
  note text not null check(length(btrim(note)) between 1 and 500),
  actor uuid not null, created_at timestamptz not null default now()
 );
+alter table public.wcb_stock_movements enable row level security;
 create table public.wcb_commission_rules (
  id uuid primary key default gen_random_uuid(),
  barber_ref text, -- existing barbers.id stored as text to avoid assuming its type
@@ -44,6 +46,7 @@ create table public.wcb_commission_rules (
  check((scope='general' and item_ref is null) or (scope<>'general' and item_ref is not null and length(btrim(item_ref))>0)),
  check((mode='pct' and percentage is not null and fixed_cents is null) or (mode='fixed' and fixed_cents is not null and percentage is null))
 );
+alter table public.wcb_commission_rules enable row level security;
 create unique index wcb_commission_rule_uq on public.wcb_commission_rules(coalesce(barber_ref,''),scope,coalesce(item_ref,''),effective_from) where active;
 create table public.wcb_import_batches (
  id uuid primary key default gen_random_uuid(), dataset text not null check(dataset in (
@@ -56,6 +59,7 @@ create table public.wcb_import_batches (
  created_by uuid not null, created_at timestamptz not null default now(),
  unique(source,dataset,file_sha256)
 );
+alter table public.wcb_import_batches enable row level security;
 create table public.wcb_import_rows (
  id uuid primary key default gen_random_uuid(), batch_id uuid not null references public.wcb_import_batches(id),
  row_number integer not null check(row_number>0),
@@ -66,6 +70,7 @@ create table public.wcb_import_rows (
  target_id uuid,
  unique(batch_id,row_number)
 );
+alter table public.wcb_import_rows enable row level security;
 create index wcb_import_rows_batch on public.wcb_import_rows(batch_id);
 create index wcb_stock_movements_product on public.wcb_stock_movements(product_id,created_at desc);
 -- No anonymous access. The management panel uses the existing authenticated

@@ -57,4 +57,17 @@ begin
 end $$;
 revoke all on function public.wcb_stage_private_products() from public,anon;
 grant execute on function public.wcb_stage_private_products() to authenticated;
+-- Paginated, read-only historical records are intentionally separated from PDV.
+-- Only the existing administrator can read the captured operational fields.
+create or replace function public.wcb_snapshot_history(p_dataset text,p_offset integer default 0,p_limit integer default 50)
+returns table(snapshot_id bigint,payload jsonb,captured_at timestamptz)
+language plpgsql stable security definer set search_path='' as $$
+begin
+ if not public.wcb_is_admin() then raise exception 'sem_permissao'; end if;
+ if p_dataset is null or p_dataset not in ('clients','products','services','professionals','packages','historical_commands','open_commands','historical_commissions','historical_cash_sessions','historical_finance') or p_offset is null or p_offset<0 or p_limit is null or p_limit not between 1 and 100 then raise exception 'dados_invalidos'; end if;
+ return query select s.id,s.payload,s.captured_at from wcb_migration_private.appbarber_snapshot s
+ where s.dataset=p_dataset order by s.id offset p_offset limit p_limit;
+end $$;
+revoke all on function public.wcb_snapshot_history(text,integer,integer) from public,anon,authenticated;
+grant execute on function public.wcb_snapshot_history(text,integer,integer) to authenticated;
 commit;

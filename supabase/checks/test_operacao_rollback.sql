@@ -16,6 +16,7 @@ begin
  if has_table_privilege('anon','public.wcb_commands','SELECT') or has_function_privilege('anon','public.wcb_close_command(uuid,uuid,jsonb)','EXECUTE') or has_table_privilege('authenticated','public.wcb_command_payments','INSERT') then raise exception 'permissao_excessiva'; end if;
  select count(*) into v_expected from wcb_migration_private.appbarber_snapshot where dataset='products';
  if v_expected>0 then
+ if (select count(*) from public.wcb_snapshot_history('products',0,1))<>1 then raise exception 'historico_indisponivel'; end if;
  v_batch_id:=public.wcb_stage_private_products();
  if v_batch_id<>public.wcb_stage_private_products() then raise exception 'lote_duplicado'; end if;
  v_result:=public.wcb_apply_products(v_batch_id);
@@ -51,6 +52,10 @@ begin
  begin perform public.wcb_open_cash(gen_random_uuid(),0);
  exception when others then if SQLERRM='sem_permissao' then rejected:=true; else raise; end if; end;
  if not rejected then raise exception 'nao_admin_nao_bloqueado'; end if;
+ rejected:=false;
+ begin perform public.wcb_snapshot_history('clients',0,1);
+ exception when others then if SQLERRM='sem_permissao' then rejected:=true; else raise; end if; end;
+ if not rejected then raise exception 'historico_nao_admin_nao_bloqueado'; end if;
  perform set_config('request.jwt.claim.sub',v_admin_id::text,true);
 end $$;
 -- If assertions succeeded, the enclosing runner should ROLLBACK, then verify

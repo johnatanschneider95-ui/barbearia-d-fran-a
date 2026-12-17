@@ -8,6 +8,7 @@ create table public.wcb_cash_sessions (
  closed_at timestamptz, closed_by uuid, expected_cents bigint, counted_cents bigint check(counted_cents>=0),
  check((status='open' and closed_at is null and counted_cents is null) or (status='closed' and closed_at is not null and counted_cents is not null and expected_cents is not null))
 );
+alter table public.wcb_cash_sessions enable row level security;
 create unique index wcb_one_open_cash on public.wcb_cash_sessions ((status)) where status='open';
 create table public.wcb_commands (
  id uuid primary key, number bigint generated always as identity unique,
@@ -19,6 +20,7 @@ create table public.wcb_commands (
  check((status='closed' and cash_id is not null and final_total_cents is not null and closed_at is not null) or
  (status='cancelled' and closed_at is not null and nullif(btrim(cancel_reason),'') is not null) or status='open')
 );
+alter table public.wcb_commands enable row level security;
 create unique index wcb_command_active_appointment on public.wcb_commands(appointment_id) where appointment_id is not null and status<>'cancelled';
 create table public.wcb_command_items (
  id uuid primary key, command_id uuid not null references public.wcb_commands(id), kind text not null check(kind in ('service','product')),
@@ -32,22 +34,26 @@ create table public.wcb_command_items (
  (commission_mode='pct' and commission_pct is not null and commission_fixed_cents is null) or
  (commission_mode='fixed' and commission_pct is null and commission_fixed_cents is not null))
 );
+alter table public.wcb_command_items enable row level security;
 create index wcb_command_items_command on public.wcb_command_items(command_id);
 create table public.wcb_command_payments (
  id uuid primary key default gen_random_uuid(), command_id uuid not null references public.wcb_commands(id), cash_id uuid not null references public.wcb_cash_sessions(id),
  method text not null check(method in ('cash','pix','credit_card','debit_card','transfer','other')),
  amount_cents bigint not null check(amount_cents>0), created_at timestamptz not null default now(), actor uuid not null
 );
+alter table public.wcb_command_payments enable row level security;
 create index wcb_payments_cash on public.wcb_command_payments(cash_id);
 create table public.wcb_cash_entries (
  id uuid primary key,cash_id uuid not null references public.wcb_cash_sessions(id), direction text not null check(direction in ('in','out')),
  amount_cents bigint not null check(amount_cents>0), note text not null check(length(btrim(note)) between 1 and 300), actor uuid not null, created_at timestamptz not null default now()
 );
+alter table public.wcb_cash_entries enable row level security;
 create index wcb_cash_entries_cash on public.wcb_cash_entries(cash_id);
 create table public.wcb_commission_payouts (
  id uuid primary key, barber_id uuid not null, total_cents bigint not null check(total_cents>=0), note text not null check(length(btrim(note)) between 1 and 300),
  actor uuid not null, recorded_at timestamptz not null default now()
 );
+alter table public.wcb_commission_payouts enable row level security;
 create table public.wcb_commission_events (
  id uuid primary key default gen_random_uuid(), command_id uuid not null references public.wcb_commands(id), item_id uuid not null unique references public.wcb_command_items(id), barber_id uuid not null,
  base_cents bigint not null check(base_cents>=0), amount_cents bigint check(amount_cents>=0), source text,
@@ -55,6 +61,7 @@ create table public.wcb_commission_events (
  payout_id uuid references public.wcb_commission_payouts(id), earned_at timestamptz not null default now(),
  check((status='unconfigured' and amount_cents is null and payout_id is null) or (status='pending' and amount_cents is not null and payout_id is null) or (status='paid' and amount_cents is not null and payout_id is not null))
 );
+alter table public.wcb_commission_events enable row level security;
 create index wcb_commission_events_barber on public.wcb_commission_events(barber_id,status,earned_at);
 -- No direct DML from API roles. All writes go through authenticated admin RPCs.
 do $$ declare t text; begin

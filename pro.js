@@ -77,7 +77,7 @@ async function render(){
  const id=++generation,view=active;
  $('#screen').innerHTML='<div class="card"><p>Consultando informações do banco…</p></div>';
  await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
- await ({overview,catalog,stock,commissions,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,import:importPage}[view])();
+ await ({overview,catalog,stock,commissions,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,import:importPage}[view])();
 }
 function overview(){
  $('#screen').innerHTML=heading('Visão geral','Administração integrada à Barbearia D’França.')+warning()+
@@ -132,7 +132,31 @@ function ruleModal(){
  const field=$('#modal-body select[name=scope]');field.onchange=()=>{const w=$('#rule-item');w.hidden=field.value==='general';const a=field.value==='product'?(products||[]):(services||[]);w.innerHTML=w.hidden?'':label('Item',select('item',[['','Selecione'],...a.map(s=>[String(s.id),s.name])]));};
 }
 let importState=null;
-const snapshotLabels={...WCB.datasets,open_commands:'Comandas abertas',historical_commands:'Comandas históricas'};
+const snapshotLabels={...WCB.datasets,open_commands:'Comandas abertas',historical_commands:'Comandas históricas',historical_commissions:'Comissões históricas',historical_cash_sessions:'Caixas históricos',historical_finance:'Receitas e despesas históricas'};
+let historyDataset='historical_commands',historyOffset=0;
+const historyColumns={
+ clients:[['name','Cliente'],['phone','Telefone'],['email','E-mail'],['points','Pontos']],
+ products:[['name','Produto'],['category','Categoria'],['brand','Marca'],['kind','Finalidade'],['price','Valor'],['stock','Quantidade'],['commission','Comissão']],
+ services:[['name','Serviço'],['category','Categoria'],['price','Preço'],['duration','Duração'],['commission','Comissão']],
+ professionals:[['name','Profissional'],['alias','Apelido'],['manager','Gestor']],
+ packages:[['name','Pacote'],['price','Valor'],['commission','Comissão'],['createdAt','Data'],['availability','Disponibilidade']],
+ historical_commands:[['command','Comanda'],['status','Situação'],['date','Data'],['value','Valor'],['client','Cliente'],['professional','Profissional'],['cashDate','Data do caixa']],
+ open_commands:[['command','Comanda'],['date','Data'],['value','Valor'],['client','Cliente'],['professional','Profissional']],
+ historical_commissions:[['professional','Profissional'],['item','Serviço / produto'],['date','Data'],['commissionValue','Valor da comissão'],['itemValue','Valor do item'],['rate','Percentual'],['method','Pagamento'],['paid','Indicador pago na origem']],
+ historical_cash_sessions:[['description','Descrição'],['status','Situação'],['balance','Saldo informado'],['opening','Valor inicial'],['cashDate','Data do caixa'],['started','Abertura'],['ended','Fechamento'],['professional','Profissional']],
+ historical_finance:[['type','Tipo original'],['description','Descrição'],['value','Valor'],['due','Vencimento'],['settled','Baixa'],['category','Categoria']]
+};
+async function historyPage(){
+ const gen=generation,available=(snapshotCounts||[]).filter(x=>historyColumns[x.dataset]);
+ if(!available.length){$('#screen').innerHTML=heading('Histórico importado','Consulta dos registros do AppBarber.')+'<div class="notice">A área de consulta será disponibilizada após a instalação da ponte de migração. Os registros continuam protegidos no Supabase.</div>';return}
+ if(!available.some(x=>x.dataset===historyDataset)){historyDataset=available[0].dataset;historyOffset=0;}
+ const cols=historyColumns[historyDataset],total=Number(available.find(x=>x.dataset===historyDataset).record_count);let rows;
+ try{rows=await rpc('wcb_snapshot_history',{p_dataset:historyDataset,p_offset:historyOffset,p_limit:50});}catch(e){if(active==='history'&&generation===gen)$('#screen').innerHTML=heading('Histórico importado','Consulta dos registros do AppBarber.')+'<div class="notice error">'+esc(errorText(e))+'</div>';return}
+ if(active!=='history'||generation!==gen)return;
+ const start=rows.length?historyOffset+1:0,end=historyOffset+rows.length;
+ $('#screen').innerHTML=heading('Histórico importado','Registros originais do AppBarber preservados para consulta.')+'<div class="notice">Consulta somente leitura. Nenhum valor deste histórico é lançado de novo no caixa, no estoque ou nas comissões. Os indicadores são mantidos como na origem.</div><div class="card"><div class="toolbar">'+label('Módulo',select('history-dataset',available.map(x=>[x.dataset,snapshotLabels[x.dataset]||x.dataset]),historyDataset))+'<span class="muted">'+esc(start)+'–'+esc(end)+' de '+esc(total)+' registros</span></div>'+table(cols.map(c=>c[1]),rows.map(r=>cols.map(([key])=>esc(r.payload?.[key]??'—'))))+'<div class="form-actions"><button class="secondary" id="history-prev" '+(historyOffset===0?'disabled':'')+'>Anterior</button><button class="secondary" id="history-next" '+(end>=total?'disabled':'')+'>Próxima</button></div></div>';
+ $('select[name=history-dataset]').onchange=e=>{historyDataset=e.target.value;historyOffset=0;render()};$('#history-prev').onclick=()=>{historyOffset=Math.max(0,historyOffset-50);render()};$('#history-next').onclick=()=>{historyOffset+=50;render()};
+}
 function snapshotSection(){
  if(!snapshotCounts)return '<div class="card"><h2>Registros coletados do AppBarber</h2><p>A consulta da área privada será disponibilizada após a instalação da ponte de migração.</p></div>';
  const count=snapshotCounts.reduce((n,r)=>n+Number(r.record_count),0),hasProducts=snapshotCounts.some(r=>r.dataset==='products'&&Number(r.record_count)>0);
@@ -173,7 +197,7 @@ function applyBatch(id){
  if(f.get('confirm')!=='APLICAR')throw new Error('dados_invalidos');const r=await rpc('wcb_apply_products',{p_batch:id});showToast('Produtos incluídos: '+r.applied+' · Revisão: '+r.review);});
 }
 function go(view){
- if(!['overview','catalog','stock','commissions','commands','cash','payouts','import'].includes(view))return;active=view;
+ if(!['overview','catalog','stock','commissions','commands','cash','payouts','history','import'].includes(view))return;active=view;
  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('.side').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');render();
 }
