@@ -6,7 +6,7 @@ const pct=p=>p===null||p===undefined?'—':Number(p).toLocaleString('pt-BR')+'%'
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
 const dateTime=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';
 const sessKey='dfranca_sess';
-let sess,profile,active='overview',generation=0,refreshPromise=null,products=[],rules=[],batches=[],staff=[],services=[],migrationError='',legacyCommission=[];
+let sess,profile,active='overview',generation=0,refreshPromise=null,products=[],rules=[],batches=[],staff=[],services=[],migrationError='',legacyCommission=[],snapshotCounts=null;
 const readSession=()=>{try{return JSON.parse(localStorage.getItem(sessKey))}catch{return null}};
 function showToast(msg,bad=false){const t=$('#toast');t.hidden=false;t.textContent=msg;t.classList.toggle('error',bad);clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.hidden=true,5500)}
 function gate(msg){$('#app').hidden=true;$('#gate').hidden=false;$('#gate-message').textContent=msg;}
@@ -69,9 +69,9 @@ async function loadLegacy(){
  staff=out[0].status==='fulfilled'?out[0].value:null;services=out[1].status==='fulfilled'?out[1].value:null;legacyCommission=out[2].status==='fulfilled'?out[2].value:null;
 }
 async function loadNew(){
- migrationError='';const out=await Promise.allSettled([list('wcb_products?select=*&order=name'),list('wcb_commission_rules?select=*&order=effective_from.desc'),list('wcb_import_batches?select=id,dataset,filename,state,record_count,created_at&order=created_at.desc')]);
- products=out[0].status==='fulfilled'?out[0].value:null;rules=out[1].status==='fulfilled'?out[1].value:null;batches=out[2].status==='fulfilled'?out[2].value:null;
- if(out.some(x=>x.status==='rejected'))migrationError='pending';
+ migrationError='';const out=await Promise.allSettled([list('wcb_products?select=*&order=name'),list('wcb_commission_rules?select=*&order=effective_from.desc'),list('wcb_import_batches?select=id,dataset,filename,state,record_count,created_at&order=created_at.desc'),rpc('wcb_snapshot_counts',{})]);
+ products=out[0].status==='fulfilled'?out[0].value:null;rules=out[1].status==='fulfilled'?out[1].value:null;batches=out[2].status==='fulfilled'?out[2].value:null;snapshotCounts=out[3].status==='fulfilled'?out[3].value:null;
+ if(out.slice(0,3).some(x=>x.status==='rejected'))migrationError='pending';
 }
 async function render(){
  const id=++generation,view=active;
@@ -81,26 +81,28 @@ async function render(){
 }
 function overview(){
  $('#screen').innerHTML=heading('Visão geral','Administração integrada à Barbearia D’França.')+warning()+
- '<div class="stats">'+stat('Serviços ativos',services?.length??'—','Cadastro atual')+stat('Profissionais ativos',staff?.length??'—','Equipe atual')+stat('Produtos',products?.length??'—','Novo catálogo')+stat('Lotes importados',batches?.length??'—','Área de migração')+'</div>'+
+ '<div class="stats">'+stat('Serviços ativos',services?.length??'—','Cadastro atual')+stat('Profissionais ativos',staff?.length??'—','Equipe atual')+stat('Produtos',products?.length??'—','Novo catálogo')+stat('Registros coletados',snapshotCounts?snapshotCounts.reduce((n,r)=>n+Number(r.record_count),0):'—','Área privada de migração')+'</div>'+
  '<div class="grid2"><div class="card"><h2>Operação atual</h2><p>A agenda, os atendimentos, as folgas e o financeiro anterior continuam funcionando no painel da equipe.</p><a class="primary" href="painel.html">Abrir painel atual ↗</a></div><div class="card"><h2>Migração AppBarber</h2><p>Importe os arquivos oficiais por módulo. Os registros ficam em revisão antes de entrar na operação.</p><button class="primary" data-go="import">Conferir importações</button></div></div>'+
  '<div class="grid2"><div class="card"><h2>Serviços existentes</h2>'+(services?services.slice(0,8).map(x=>'<div class="list-row"><span>'+esc(x.name)+'</span><b>'+esc(money(Math.round(Number(x.price)*100)))+'</b></div>').join('')||empty('Nenhum serviço ativo.'):empty('Consulta indisponível.'))+'</div><div class="card"><h2>Equipe existente</h2>'+(staff?staff.map(x=>'<div class="list-row"><span>'+esc(x.name)+'</span>'+pill('Ativo')+'</div>').join('')||empty('Nenhum profissional ativo.'):empty('Consulta indisponível.'))+'</div></div>';
 }
 function catalog(){
- $('#screen').innerHTML=heading('Produtos','Catálogo, valores, custos e comissões de venda.',products?'<button class="primary" id="new-product">+ Novo produto</button>':'')+warning()+'<div class="card"><div class="toolbar"><input id="product-search" placeholder="Buscar produto, categoria ou código" aria-label="Buscar produto"><select id="product-filter" aria-label="Situação"><option value="all">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option></select></div><div id="product-table"></div></div>';
- const update=()=>{let q=WCB.fold($('#product-search').value),f=$('#product-filter').value;let rows=(products||[]).filter(p=>(!q||WCB.fold([p.name,p.category,p.sku].join(' ')).includes(q))&&(f==='all'||p.active===(f==='active')));
- $('#product-table').innerHTML=products?table(['Produto','Categoria','Código','Venda','Custo','Comissão','Estoque','Situação','Ação'],rows.map(p=>[esc(p.name),esc(p.category||'—'),esc(p.sku||'—'),esc(money(p.price_cents)),esc(money(p.cost_cents)),esc(pct(p.commission_pct)),p.on_hand===null?pill('A conferir','warn'):esc(p.on_hand),pill(p.active?'Ativo':'Inativo',p.active?'':'gray'),btn('Editar','data-edit-product="'+esc(p.id)+'"')])):empty('Catálogo indisponível até a instalação da migração.');};
+ $('#screen').innerHTML=heading('Produtos','Catálogo, valores, custos e comissões de venda.',products?'<button class="primary" id="new-product">+ Novo produto</button>':'')+warning()+'<div class="card"><div class="toolbar"><input id="product-search" placeholder="Buscar produto, categoria, marca ou código" aria-label="Buscar produto"><select id="product-filter" aria-label="Situação"><option value="all">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option></select></div><div id="product-table"></div></div>';
+ const update=()=>{let q=WCB.fold($('#product-search').value),f=$('#product-filter').value;let rows=(products||[]).filter(p=>(!q||WCB.fold([p.name,p.category,p.brand,p.sku].join(' ')).includes(q))&&(f==='all'||p.active===(f==='active')));
+ $('#product-table').innerHTML=products?table(['Produto','Categoria','Marca','Tipo','Código','Valor','Custo','Comissão','Estoque','Situação','Ação'],rows.map(p=>[esc(p.name),esc(p.category||'—'),esc(p.brand||'—'),esc(p.kind==='internal'?'Uso interno':'Venda'),esc(p.sku||'—'),esc(money(p.price_cents)),esc(money(p.cost_cents)),esc(pct(p.commission_pct)),p.on_hand===null?pill('A conferir','warn'):esc(p.on_hand),pill(p.active?'Ativo':'Inativo',p.active?'':'gray'),btn('Editar','data-edit-product="'+esc(p.id)+'"')])):empty('Catálogo indisponível até a instalação da migração.');};
  $('#product-search').oninput=$('#product-filter').onchange=update;update();if($('#new-product'))$('#new-product').onclick=()=>productModal();
 }
 function productModal(p={}){
  modal(p.id?'Editar produto':'Novo produto',form(
  label('Nome',input('name','text',p.name,'required maxlength="200"'))+
  label('Categoria',input('category','text',p.category))+
+ label('Marca',input('brand','text',p.brand))+
+ label('Finalidade',select('kind',[['sale','Venda'],['internal','Uso interno']],p.kind||'sale'))+
  label('Código / SKU',input('sku','text',p.sku))+
  label('Preço de venda (R$)',input('price','text',p.price_cents==null?'':p.price_cents/100,'required inputmode="decimal"'))+
  label('Custo (R$), se conhecido',input('cost','text',p.cost_cents==null?'':p.cost_cents/100,'inputmode="decimal"'))+
  label('Comissão de venda (%), se conhecida',input('commission','text',p.commission_pct,'inputmode="decimal"'))+
  label('Situação',select('active',[['true','Ativo'],['false','Inativo']],String(p.active!==false)))),async f=>{
- const commission=required(f.get('commission'));const data={name:required(f.get('name')),category:required(f.get('category'))||null,sku:required(f.get('sku'))||null,price_cents:validCents(f.get('price')),cost_cents:validCents(f.get('cost'),true),commission_pct:commission?WCB.percentage(commission):null,active:f.get('active')==='true'};
+ const commission=required(f.get('commission'));const data={name:required(f.get('name')),category:required(f.get('category'))||null,brand:required(f.get('brand'))||null,kind:f.get('kind'),sku:required(f.get('sku'))||null,price_cents:validCents(f.get('price')),cost_cents:validCents(f.get('cost'),true),commission_pct:commission?WCB.percentage(commission):null,active:f.get('active')==='true'};
  if(!data.name||commission&&data.commission_pct===null)throw new Error('dados_invalidos');
  await db('wcb_products'+(p.id?'?id=eq.'+encodeURIComponent(p.id):''),{method:p.id?'PATCH':'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(data)});showToast('Produto salvo.');});
 }
@@ -130,10 +132,17 @@ function ruleModal(){
  const field=$('#modal-body select[name=scope]');field.onchange=()=>{const w=$('#rule-item');w.hidden=field.value==='general';const a=field.value==='product'?(products||[]):(services||[]);w.innerHTML=w.hidden?'':label('Item',select('item',[['','Selecione'],...a.map(s=>[String(s.id),s.name])]));};
 }
 let importState=null;
+const snapshotLabels={...WCB.datasets,open_commands:'Comandas abertas',historical_commands:'Comandas históricas'};
+function snapshotSection(){
+ if(!snapshotCounts)return '<div class="card"><h2>Registros coletados do AppBarber</h2><p>A consulta da área privada será disponibilizada após a instalação da ponte de migração.</p></div>';
+ const count=snapshotCounts.reduce((n,r)=>n+Number(r.record_count),0),hasProducts=snapshotCounts.some(r=>r.dataset==='products'&&Number(r.record_count)>0);
+ return '<div class="card"><div class="screen-header"><div><h2>Registros coletados do AppBarber</h2><p>'+esc(count)+' registros preservados na área privada. Nenhum registro existente foi substituído.</p></div>'+(hasProducts&&batches?'<button class="primary" id="stage-snapshot">Preparar produtos para revisão</button>':'')+'</div>'+table(['Módulo','Registros','Última coleta'],snapshotCounts.map(r=>[esc(snapshotLabels[r.dataset]||r.dataset),esc(r.record_count),esc(dateTime(r.last_capture))]))+'</div>';
+}
 function importPage(){
- $('#screen').innerHTML=heading('Importar AppBarber','Transfira os dados oficiais sem substituir registros existentes.')+warning()+
+ $('#screen').innerHTML=heading('Importar AppBarber','Transfira os dados oficiais sem substituir registros existentes.')+warning()+snapshotSection()+
  '<div class="grid2"><div class="card"><h2>1. Selecionar arquivo</h2><p>Use uma exportação CSV do AppBarber, de até 5.000 linhas por lote. Não inclua senhas, documentos fiscais pessoais, cartões ou prontuários.</p><div class="file-panel">'+label('Módulo de origem',select('dataset',Object.entries(WCB.datasets),importState?.dataset||'products'))+label('Arquivo CSV','<input id="csv-file" type="file" accept=".csv,text/csv,.tsv,text/tab-separated-values">')+'</div><div id="import-preview"></div></div><div class="card"><h2>2. Conferência e aplicação</h2><p>Arquivos são armazenados de forma privada, com controle de duplicidade. Para produtos, é possível aplicar o mapeamento depois de revisar o lote. Demais conjuntos aguardam sua correspondência com tabelas existentes.</p><div class="notice">Não existem dados fictícios nesta ferramenta. Se preço, custo, quantidade ou comissão não estiverem disponíveis, não serão estimados. Os dados do AppBarber não são alterados.</div></div></div>'+
  '<div class="card"><h2>Histórico de importação</h2>'+(batches?table(['Módulo','Arquivo','Linhas','Situação','Data','Ações'],batches.map(b=>[esc(WCB.datasets[b.dataset]||b.dataset),esc(b.filename),esc(b.record_count),pill(({staged:'Em conferência',applied:'Aplicado',review:'Revisão necessária'})[b.state]||b.state,b.state==='applied'?'':'warn'),esc(dateTime(b.created_at)),'<div class="row-actions">'+btn('Conferir','data-review-batch="'+esc(b.id)+'"')+(b.dataset==='products'&&b.state==='staged'?btn('Aplicar produtos','data-apply-batch="'+esc(b.id)+'"'):'')+'</div>'])):empty('Importação indisponível até a instalação da migração.'))+'</div>';
+ if($('#stage-snapshot'))$('#stage-snapshot').onclick=async()=>{const button=$('#stage-snapshot');button.disabled=true;try{await rpc('wcb_stage_private_products',{});showToast('Produtos coletados preparados para revisão. Nenhum produto operacional foi alterado.');await render()}catch(e){showToast(errorText(e),true);button.disabled=false}};
  const field=$('select[name=dataset]');field.onchange=()=>{importState=null;$('#csv-file').value='';$('#import-preview').innerHTML=''};
  $('#csv-file').onchange=async e=>{
   const file=e.target.files?.[0];if(!file)return;try{if(file.size>5000000)throw new Error('Arquivo acima de 5 MB. Divida em lotes menores.');if(!/\.(csv|tsv)$/i.test(file.name))throw new Error('Converta o arquivo para CSV antes de importar.');
@@ -153,8 +162,8 @@ function previewImport(){
  $('#stage').onclick=async()=>{const b=$('#stage');b.disabled=true;try{await rpc('wcb_stage_import',{p_dataset:st.dataset,p_filename:st.filename,p_sha:st.sha,p_rows:st.rows});importState=null;showToast('Lote recebido para conferência. Nenhum registro operacional foi sobrescrito.');await render()}catch(err){showToast(errorText(err),true);b.disabled=false}};
 }
 async function reviewBatch(id){
- try{const b=(batches||[]).find(x=>x.id===id);if(!b)return;const rows=await list('wcb_import_rows?select=row_number,state,resolution,normalized&batch_id=eq.'+encodeURIComponent(id)+'&order=row_number',5000);const product=b.dataset==='products';const cols=product?['Linha','Produto','Valor','Saldo','Comissão','Situação']:['Linha','Situação','Revisão'];
- const rr=rows.slice(0,150).map(r=>product?[esc(r.row_number),esc(r.normalized?.name||'A conferir'),esc(money(r.normalized?.price_cents)),esc(r.normalized?.initial_stock??'—'),esc(pct(r.normalized?.commission_pct)),esc(r.resolution||r.state)]:[esc(r.row_number),esc(r.state),esc(r.resolution||'Aguardando mapeamento')]);
+ try{const b=(batches||[]).find(x=>x.id===id);if(!b)return;const rows=await list('wcb_import_rows?select=row_number,state,resolution,normalized&batch_id=eq.'+encodeURIComponent(id)+'&order=row_number',5000);const product=b.dataset==='products';const cols=product?['Linha','Produto','Marca','Finalidade','Valor','Saldo','Comissão','Situação']:['Linha','Situação','Revisão'];
+ const rr=rows.slice(0,150).map(r=>product?[esc(r.row_number),esc(r.normalized?.name||'A conferir'),esc(r.normalized?.brand||'—'),esc(r.normalized?.kind==='internal'?'Uso interno':r.normalized?.kind==='sale'?'Venda':'—'),esc(money(r.normalized?.price_cents)),esc(r.normalized?.initial_stock??'—'),esc(pct(r.normalized?.commission_pct)),esc(r.resolution||r.state)]:[esc(r.row_number),esc(r.state),esc(r.resolution||'Aguardando mapeamento')]);
  modal('Conferência do lote','<p>'+esc(b.filename)+' · '+esc(rows.length)+' registros. Exibindo até 150 linhas.</p>'+table(cols,rr)+'<div class="form-actions"><button class="secondary" type="button" data-close>Fechar</button></div>');
  }catch(e){showToast(errorText(e),true)}
 }

@@ -10,7 +10,8 @@ grant execute on function public.wcb_is_admin() to authenticated;
 create table public.wcb_products (
  id uuid primary key default gen_random_uuid(),
  name text not null check(length(btrim(name)) between 1 and 200),
- category text, sku text, source_id text,
+ category text, brand text, sku text, source_id text,
+ kind text not null default 'sale' check(kind in ('sale','internal')),
  price_cents bigint not null check(price_cents>=0),
  cost_cents bigint check(cost_cents>=0),
  commission_pct numeric(7,4) check(commission_pct between 0 and 100),
@@ -79,8 +80,8 @@ begin
   execute format('create policy wcb_admin_read on public.%I for select to authenticated using (public.wcb_is_admin())',t);
  end loop;
 end $$;
-grant insert(name,category,sku,price_cents,cost_cents,commission_pct,active) on public.wcb_products to authenticated;
-grant update(name,category,sku,price_cents,cost_cents,commission_pct,active) on public.wcb_products to authenticated;
+grant insert(name,category,brand,sku,kind,price_cents,cost_cents,commission_pct,active) on public.wcb_products to authenticated;
+grant update(name,category,brand,sku,kind,price_cents,cost_cents,commission_pct,active) on public.wcb_products to authenticated;
 create policy wcb_admin_product_insert on public.wcb_products for insert to authenticated with check(public.wcb_is_admin());
 create policy wcb_admin_product_update on public.wcb_products for update to authenticated using(public.wcb_is_admin()) with check(public.wcb_is_admin());
 grant insert(barber_ref,scope,item_ref,mode,percentage,fixed_cents,effective_from,active) on public.wcb_commission_rules to authenticated;
@@ -165,8 +166,8 @@ begin
      update public.wcb_import_rows set state='review',resolution='Possível duplicado — não sobrescrito' where id=r.id; review:=review+1; continue;
    end if;
    cnt:=(n->>'initial_stock')::bigint;
-   insert into public.wcb_products(name,category,sku,source_id,price_cents,cost_cents,commission_pct,on_hand)
-   values(n->>'name',nullif(n->>'category',''),nullif(n->>'sku',''),nullif(n->>'source_id',''),(n->>'price_cents')::bigint,(n->>'cost_cents')::bigint,(n->>'commission_pct')::numeric,cnt)
+   insert into public.wcb_products(name,category,brand,sku,source_id,kind,price_cents,cost_cents,commission_pct,on_hand)
+   values(n->>'name',nullif(n->>'category',''),nullif(n->>'brand',''),nullif(n->>'sku',''),nullif(n->>'source_id',''),coalesce(nullif(n->>'kind',''),'sale'),(n->>'price_cents')::bigint,(n->>'cost_cents')::bigint,(n->>'commission_pct')::numeric,cnt)
    returning id into p;
    if cnt is not null then
     insert into public.wcb_stock_movements(request_id,product_id,kind,quantity,previous_stock,resulting_stock,note,actor)

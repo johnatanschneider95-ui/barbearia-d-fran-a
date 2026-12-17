@@ -39,10 +39,10 @@
   function productFromRow(row){const m=Object.fromEntries(Object.entries(row).map(([k,v])=>[fold(k),v]));const first=(...keys)=>keys.map(k=>m[k]).find(v=>v!==undefined&&v!=='');
     const name=first('descricao','produto','nome','nome_do_produto','name');const price=cents(first('valor','valor_r','preco','valor_venda','valor_de_venda','preco_venda','price'));
     const costRaw=first('custo','preco_custo','valor_de_custo','valor_custo');const cost=costRaw?cents(costRaw):null;
-    const qtyRaw=first('estoque','quantidade','saldo','qtd','saldo_estoque');const qty=qtyRaw===undefined?null:/^\d+$/.test(qtyRaw)?Number(qtyRaw):NaN;
-    const id=first('id','codigo','codigo_produto','sku');const commissionRaw=first('comissao','comissao_percentual','percentual_comissao');const commission=commissionRaw===undefined?null:percentage(commissionRaw);
+    const qtyRaw=first('estoque','quantidade','saldo','qtd','qtde','saldo_estoque');const qty=qtyRaw===undefined?null:/^\d+$/.test(qtyRaw)?Number(qtyRaw):NaN;
+    const id=first('id','codigo','codigo_produto','sku');const kindRaw=first('tipo','finalidade','kind');const kind=kindRaw&&/^(internal|uso|uso_interno|apenas_para_uso)$/.test(fold(kindRaw))?'internal':'sale';const commissionRaw=first('comissao','comissao_percentual','percentual_comissao');const commission=commissionRaw===undefined?null:percentage(commissionRaw);
     if(!name||price===null||price<0||costRaw&&(cost===null||cost<0)||qtyRaw!==undefined&&!Number.isSafeInteger(qty)||commissionRaw!==undefined&&commission===null)throw new Error('Nome, valor ou outro campo numérico inválido.');
-    return {source_id:id||null,name,category:first('categoria','category')||null,sku:first('sku','codigo_barras','codigo')||null,price_cents:price,cost_cents:cost,initial_stock:qty,commission_pct:commission};
+    return {source_id:id||null,name,category:first('categoria','category')||null,brand:first('marca','brand')||null,kind,sku:first('sku','codigo_barras','codigo')||null,price_cents:price,cost_cents:cost,initial_stock:qty,commission_pct:commission};
   }
   return {fold,csv,cents,percentage,datasets,cleanImport,productFromRow};
 });
