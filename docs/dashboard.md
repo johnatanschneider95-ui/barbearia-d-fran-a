@@ -23,6 +23,18 @@ validado pelo Supabase.
   é publicada como dado operacional. O layout tem breakpoints para desktop,
   tablet e celular. A validação final autenticada deve usar a prévia Vercel.
 
-A produção atual permanece intacta. O próximo passo, após aprovação do
-cliente, é homologar a ativação dos módulos novos (caixa, produtos e
-comandas) e completar a cobertura histórica.
+A entrada oficial do gestor pode ser promovida sem alterar a operação do
+banco. O próximo passo é homologar a ativação dos módulos novos (caixa,
+produtos e comandas) e completar a cobertura histórica.
+
+## Entrada oficial
+
+A partir da publicação em produção, `painel.html` continua sendo a entrada
+de autenticação. Depois de validar o perfil no Supabase, administradores
+são direcionados automaticamente a `gestao-pro.html`; profissionais
+continuam no painel da equipe. A rota `painel.html?modo=equipe` mantém a
+agenda, atendimento, folgas, resultados e cadastros anteriores acessíveis.
+Não é um redirecionamento aberto e não confia em um papel informado pela
+URL. O botão Sair no Dashboard encerra a sessão do sistema D'França
+(independente do AppBarber). Nenhuma migração operacional é executada
+automaticamente pela publicação da interface.

@@ -57,7 +57,7 @@ function required(v){return String(v||'').trim()}
 const validCents=(v,allowEmpty=false)=>{if(allowEmpty&&!required(v))return null;const c=WCB.cents(v);if(c===null||c<0)throw new Error('dados_invalidos');return c};
 async function boot(){
  try{
-  sess=readSession();if(!sess?.uid){gate('Entre pelo painel atual da barbearia para acessar os recursos de gestão.');return}
+  sess=readSession();if(!sess?.uid){gate('Entre com a conta de administrador da barbearia para acessar o Dashboard.');return}
   const p=await db('profiles?select=role,full_name&id=eq.'+encodeURIComponent(sess.uid));
   if(!p?.length||p[0].role!=='admin'){gate('Este módulo está disponível somente para o gestor autorizado. Os barbeiros continuam no painel da equipe.');return}
   profile=p[0];$('#who').textContent=profile.full_name||'Gestor';$('#initial').textContent=(profile.full_name||'G')[0].toUpperCase();$('#today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Sao_Paulo'});
@@ -209,5 +209,15 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-close')||b.classList.contains('modal-x'))$('#modal').close();
 });
 $('#refresh').onclick=()=>render();
+$('#pro-logout').onclick=()=>{
+ const latest=readSession()||sess;
+ // Revoke only this application's session; local logout works even offline.
+ if(latest?.at)fetch(CFG.URL+'/auth/v1/logout',{method:'POST',headers:{apikey:CFG.KEY,Authorization:'Bearer '+latest.at},keepalive:true}).catch(()=>{});
+ generation++;sess=null;try{localStorage.removeItem(sessKey)}catch{}location.replace('painel.html');
+};
+window.addEventListener('storage',e=>{
+ if(e.key!==sessKey||$('#app').hidden)return;
+ const latest=readSession();if(!latest||latest.uid!==sess?.uid){generation++;sess=null;gate('A sessão foi encerrada ou alterada. Entre novamente.');}
+});
 $('#mobile-menu').onclick=()=>{const open=$('.side').classList.toggle('open');$('#mobile-menu').setAttribute('aria-expanded',String(open))};
 boot();

@@ -113,7 +113,7 @@ const DASHBOARD=(()=>{
   if(!rows)return heading+unavailable('Não foi possível carregar os agendamentos deste dia.');
   const view=timeline(rows,staffRows,day),records=view.records;
   const summary='<div class="dash-schedule-summary"><span><b>'+records.length+'</b> agendamentos</span><span class="dash-key"><i class="confirmed"></i> Confirmado</span><span class="dash-key"><i class="pending"></i> Pendente</span><span class="dash-key"><i class="done"></i> Concluído</span></div>';
-  if(!records.length)return heading+summary+emptyPanel('Agenda livre neste dia','Nenhum agendamento ativo encontrado para a data selecionada.')+'<a class="dash-link" href="painel.html">Abrir agenda da equipe ↗</a>';
+  if(!records.length)return heading+summary+emptyPanel('Agenda livre neste dia','Nenhum agendamento ativo encontrado para a data selecionada.')+'<a class="dash-link" href="painel.html?modo=equipe">Abrir agenda da equipe ↗</a>';
   const scale=1.5,height=(view.max-view.min)*scale,columns=view.columns;
   let ruler='';for(let time=view.min;time<view.max;time+=60)ruler+='<span style="top:'+((time-view.min)*scale)+'px">'+minutes(time)+'</span>';
   const grid='<div class="dash-timeline-scroll"><div class="dash-timeline" style="--staff-count:'+Math.max(1,columns.length)+';--grid-hour:'+(60*scale)+'px;--timeline-height:'+height+'px"><div class="dash-time-heading">Hora</div>'+
@@ -121,7 +121,7 @@ const DASHBOARD=(()=>{
    '<div class="dash-time-ruler" style="height:'+height+'px">'+ruler+'</div>'+
    columns.map(col=>'<div class="dash-lane">'+col.events.map(ev=>{const idx=lookup.push(ev.row)-1;return eventButton(ev,col,view.min,scale,idx)}).join('')+'</div>').join('')+'</div></div>';
   const mobile='<div class="dash-mobile-agenda">'+records.map(row=>{const i=lookup.push(row)-1;return '<button type="button" class="dash-mobile-event" data-dash-appointment="'+i+'"><div class="dash-event-time">'+esc(hour(row.starts_at))+'<small>'+esc(hour(row.ends_at))+'</small></div><div><strong>'+esc(service(row))+'</strong><span>'+esc(client(row))+' · '+esc(barber(row))+'</span>'+statusTag(row)+'</div><span aria-hidden="true">›</span></button>'}).join('')+'</div>';
-  return heading+summary+grid+mobile+'<div class="dash-panel-foot"><span>Horários registrados, não disponibilidade.</span><a class="dash-link" href="painel.html">Agenda completa ↗</a></div>';
+  return heading+summary+grid+mobile+'<div class="dash-panel-foot"><span>Horários registrados, não disponibilidade.</span><a class="dash-link" href="painel.html?modo=equipe">Agenda completa ↗</a></div>';
  }
  function chartVisits(rows,day){
   const heading=head('Movimento do mês','Concluídos e em aberto por período');
@@ -154,15 +154,15 @@ const DASHBOARD=(()=>{
  }
  function details(row){
   const price=moneyNumber(row.price);
-  modal('Detalhes do agendamento','<div class="dash-detail">'+statusTag(row)+'<dl><div><dt>Cliente</dt><dd>'+esc(client(row))+'</dd></div><div><dt>Serviço</dt><dd>'+esc(service(row))+'</dd></div><div><dt>Profissional</dt><dd>'+esc(barber(row))+'</dd></div><div><dt>Horário</dt><dd>'+esc(dateLabel(isoDay(row.starts_at))+' · '+hour(row.starts_at)+'–'+hour(row.ends_at))+'</dd></div><div><dt>Valor previsto</dt><dd>'+esc(money(price))+'</dd></div></dl><div class="form-actions"><button class="secondary" type="button" data-close>Fechar</button><a class="primary" href="painel.html">Abrir agenda</a></div></div>');
+  modal('Detalhes do agendamento','<div class="dash-detail">'+statusTag(row)+'<dl><div><dt>Cliente</dt><dd>'+esc(client(row))+'</dd></div><div><dt>Serviço</dt><dd>'+esc(service(row))+'</dd></div><div><dt>Profissional</dt><dd>'+esc(barber(row))+'</dd></div><div><dt>Horário</dt><dd>'+esc(dateLabel(isoDay(row.starts_at))+' · '+hour(row.starts_at)+'–'+hour(row.ends_at))+'</dd></div><div><dt>Valor previsto</dt><dd>'+esc(money(price))+'</dd></div></dl><div class="form-actions"><button class="secondary" type="button" data-close>Fechar</button><a class="primary" href="painel.html?modo=equipe">Abrir agenda</a></div></div>');
  }
  function renderView(data){
   const {day,monthRows,dayRows,staffRows,nextRows,history}=data,lookup=[];
   const screen=$('#screen');
-  screen.innerHTML='<div class="dash-screen"><div class="dash-page-head"><div><h1>Dashboard</h1><p>Visão geral da Barbearia D’França · '+esc(monthLabel(day))+'</p></div><div class="dash-head-actions"><label class="dash-date-field">Data de referência<input id="dash-date-input" type="date" min="2020-01-01" max="2099-12-31" value="'+esc(day)+'"></label><a href="painel.html" class="dash-primary">Abrir agenda ↗</a></div></div>'+
+  screen.innerHTML='<div class="dash-screen"><div class="dash-page-head"><div><h1>Dashboard</h1><p>Visão geral da Barbearia D’França · '+esc(monthLabel(day))+'</p></div><div class="dash-head-actions"><label class="dash-date-field">Data de referência<input id="dash-date-input" type="date" min="2020-01-01" max="2099-12-31" value="'+esc(day)+'"></label><a href="painel.html?modo=equipe" class="dash-primary">Abrir agenda ↗</a></div></div>'+
    '<div class="dash-section-label"><span>Painel atual · '+esc(monthLabel(day))+'</span><span>Indicadores por data de agendamento</span></div>'+metrics(monthRows)+
    '<div class="dash-body"><div class="dash-main"><div class="dash-center"><section class="dash-panel dash-schedule">'+schedule(day,dayRows,staffRows,lookup)+'</section><div class="dash-charts"><section class="dash-panel dash-chart">'+chartVisits(monthRows,day)+'</section><section class="dash-panel dash-chart">'+chartPayments(monthRows,day)+'</section></div></div><section class="dash-panel dash-history">'+historyCard(history,day)+'</section></div>'+
-   '<aside class="dash-panel dash-right"><div class="dash-panel-head"><div><h2>Calendário</h2><p>Selecione um dia da agenda</p></div></div>'+calendar(day,monthRows)+'<div class="dash-divider"></div>'+head('Próximos atendimentos','A partir de agora · próximos 7 dias')+upcoming(nextRows,lookup)+'<a class="dash-all-link" href="painel.html">Ver agenda completa <span>↗</span></a></aside></div></div>';
+   '<aside class="dash-panel dash-right"><div class="dash-panel-head"><div><h2>Calendário</h2><p>Selecione um dia da agenda</p></div></div>'+calendar(day,monthRows)+'<div class="dash-divider"></div>'+head('Próximos atendimentos','A partir de agora · próximos 7 dias')+upcoming(nextRows,lookup)+'<a class="dash-all-link" href="painel.html?modo=equipe">Ver agenda completa <span>↗</span></a></aside></div></div>';
   const setDay=d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='2020-01-01'&&d<='2099-12-31'){selectedDay=d;show()}};
   $('#dash-prev-month').onclick=()=>setDay(monthPlus(day,-1));$('#dash-next-month').onclick=()=>setDay(monthPlus(day,1));
   $('#dash-prev-day').onclick=()=>setDay(dayPlus(day,-1));$('#dash-next-day').onclick=()=>setDay(dayPlus(day,1));$('#dash-today').onclick=()=>setDay(isoDay());

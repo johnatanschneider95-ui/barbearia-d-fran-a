@@ -2,19 +2,19 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#171b19">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#171b19"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-192.png">
 <title>D'França • Gestão PRO</title><link rel="icon" href="img/icon-192.png"><link rel="stylesheet" href="pro.css"><link rel="stylesheet" href="pro-dashboard.css">
 <script src="config.js" defer></script><script src="pro-core.js" defer></script><script src="pro-operations.js" defer></script><script src="pro-reports.js" defer></script><script src="pro-dashboard.js" defer></script><script src="pro.js" defer></script>
 </head>
 <body>
-<div id="gate" class="gate"><div class="gate-card"><img src="img/logo.webp" alt="D'França"><h1>Gestão PRO</h1><p id="gate-message" role="status">Verificando sua sessão segura…</p><a href="painel.html" class="primary">Acessar painel da equipe</a></div></div>
+<div id="gate" class="gate"><div class="gate-card"><img src="img/logo.webp" alt="D'França"><h1>Gestão PRO</h1><p id="gate-message" role="status">Verificando sua sessão segura…</p><a href="painel.html" class="primary">Entrar no Gestão PRO</a></div></div>
 <div id="app" class="layout" hidden>
 <aside class="side" aria-label="Navegação">
-  <a class="brand" href="painel.html"><img src="img/logo.webp" alt=""><div><strong>D'França</strong><span>GESTÃO PRO</span></div></a>
+  <a class="brand" href="gestao-pro.html"><img src="img/logo.webp" alt=""><div><strong>D'França</strong><span>GESTÃO PRO</span></div></a>
   <nav>
     <div class="nav-caption">GESTÃO</div>
     <button data-view="overview" aria-current="page"><span class="nav-icon">▦</span> Dashboard</button>
-    <a href="painel.html"><span class="nav-icon">▤</span> Agenda e atendimento</a>
+    <a href="painel.html?modo=equipe"><span class="nav-icon">▤</span> Agenda e atendimento</a>
     <button data-view="commands"><span class="nav-icon">▤</span> Comandas</button>
     <button data-view="cash"><span class="nav-icon">▣</span> Caixa</button>
     <button data-view="catalog"><span class="nav-icon">▧</span> Produtos</button>
@@ -26,10 +26,10 @@
     <button data-view="history"><span class="nav-icon">◷</span> Histórico importado</button>
     <button data-view="import"><span class="nav-icon">⇩</span> Importar AppBarber</button>
   </nav>
-  <div class="side-bottom"><small>WebCore Barber</small><a href="painel.html">Voltar ao painel atual ↗</a></div>
+  <div class="side-bottom"><small>WebCore Barber</small><a href="painel.html?modo=equipe">Painel da equipe ↗</a></div>
 </aside>
 <main class="workspace">
-  <header class="topbar"><button id="mobile-menu" class="icon-button" aria-label="Abrir menu" aria-expanded="false">☰</button><div><div class="top-title">Gestão da barbearia</div><div id="today" class="muted"></div></div><div class="account"><span class="account-initial" id="initial">G</span><div><strong id="who">Gestor</strong><small>Administração</small></div><button id="refresh" class="icon-button" title="Atualizar dados" aria-label="Atualizar dados">↻</button></div></header>
+  <header class="topbar"><button id="mobile-menu" class="icon-button" aria-label="Abrir menu" aria-expanded="false">☰</button><div><div class="top-title">Gestão da barbearia</div><div id="today" class="muted"></div></div><div class="account"><span class="account-initial" id="initial">G</span><div><strong id="who">Gestor</strong><small>Administração</small></div><button id="refresh" class="icon-button" title="Atualizar dados" aria-label="Atualizar dados">↻</button><button id="pro-logout" class="secondary compact" aria-label="Sair da conta">Sair</button></div></header>
   <section id="screen" class="screen" aria-live="polite"></section>
 </main>
 </div>

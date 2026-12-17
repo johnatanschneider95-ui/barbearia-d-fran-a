@@ -118,6 +118,7 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 @media(max-width:800px){.lg-bg{background-position:68% center}.lg-bg::after{background:rgba(0,0,0,.55)}}
 </style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
+<script src="pro-entry.js"></script>
 <script>
 const SK="dfranca_sess",TZ="America/Sao_Paulo",$=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -148,7 +149,7 @@ let clk=null;
 const known=()=>{try{return JSON.parse(localStorage.getItem("dfranca_known"))||{}}catch(e){return {}}};
 function remember(){try{const k=known();k[me.role==="admin"?"__admin":me.barber.name]=sess.em;localStorage.setItem("dfranca_known",JSON.stringify(k))}catch(e){}}
 function loginView(m){
-  $("#app").className="lgmode";$("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Escolha o seu perfil ou digite o e-mail para ver a agenda, os atendimentos e os resultados.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
+  $("#app").className="lgmode";$("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Entre com o seu e-mail. O administrador acessa o Dashboard PRO; os profissionais acessam a agenda e os atendimentos.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
   $("#eye").onclick=()=>{const p=$("#pw"),h=p.type==="password";p.type=h?"text":"password";$("#eye").textContent=h?"Ocultar":"Mostrar"};
   $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf .btn");b.disabled=true;$("#err").textContent="";
     try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
@@ -165,6 +166,8 @@ async function loadTeam(){
 async function start(){
   try{
     const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
+    const next=typeof WCB_ENTRY!=="undefined"?WCB_ENTRY.destination(me.role,location.search):null;
+    if(next){remember();location.replace(next);return;}
     [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
     shell();remember();
@@ -192,7 +195,7 @@ function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n*(mod
 function agenda(){
   const w=mode==="week",d=new Date(day+"T12:00:00"),a=wk0(),b=new Date(a);b.setDate(a.getDate()+6);
   const L=x=>x.toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
-  $("#view").innerHTML=`<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  $("#view").innerHTML=`${me.role==="admin"?'<div style="margin:0 0 18px"><a class="btn ghost sm" href="gestao-pro.html">↗ Dashboard PRO</a></div>':""}<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
   document.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{mode=x.dataset.m;agenda()});
   $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
   if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
@@ -359,7 +362,7 @@ async function fin(){
 
 /* ---------- gestão: serviços, preços e horários (dono) ---------- */
 async function gestao(){
-  $("#view").innerHTML=`<h2>Gestão</h2><div class="seg" role="group" aria-label="Seção"><button data-g="svc" aria-pressed="${gtab==="svc"}">Serviços e preços</button><button data-g="hrs" aria-pressed="${gtab==="hrs"}">Horários</button></div><div id="gv">Carregando…</div>`;
+  $("#view").innerHTML=`<div style="margin:0 0 18px"><a class="btn ghost sm" href="gestao-pro.html">↗ Dashboard PRO</a></div><h2>Gestão</h2><div class="seg" role="group" aria-label="Seção"><button data-g="svc" aria-pressed="${gtab==="svc"}">Serviços e preços</button><button data-g="hrs" aria-pressed="${gtab==="hrs"}">Horários</button></div><div id="gv">Carregando…</div>`;
   document.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{gtab=x.dataset.g;gestao()});
   try{if(gtab==="svc")await gSvc();else await gHrs()}catch(e){$("#gv").textContent="Não foi possível carregar."}
 }
