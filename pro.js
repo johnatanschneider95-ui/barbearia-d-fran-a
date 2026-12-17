@@ -75,16 +75,12 @@ async function loadNew(){
 }
 async function render(){
  const id=++generation,view=active;
+ $('#screen').removeAttribute('aria-busy');
  $('#screen').innerHTML='<div class="card"><p>Consultando informações do banco…</p></div>';
- if(view!=='reports')await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
+ if(!['reports','overview'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
  await ({overview,catalog,stock,commissions,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
 }
-function overview(){
- $('#screen').innerHTML=heading('Visão geral','Administração integrada à Barbearia D’França.')+warning()+
- '<div class="stats">'+stat('Serviços ativos',services?.length??'—','Cadastro atual')+stat('Profissionais ativos',staff?.length??'—','Equipe atual')+stat('Produtos',products?.length??'—','Novo catálogo')+stat('Registros coletados',snapshotCounts?snapshotCounts.reduce((n,r)=>n+Number(r.record_count),0):'—','Área privada de migração')+'</div>'+
- '<div class="grid2"><div class="card"><h2>Operação atual</h2><p>A agenda, os atendimentos, as folgas e o financeiro anterior continuam funcionando no painel da equipe.</p><a class="primary" href="painel.html">Abrir painel atual ↗</a></div><div class="card"><h2>Migração AppBarber</h2><p>Importe os arquivos oficiais por módulo. Os registros ficam em revisão antes de entrar na operação.</p><button class="primary" data-go="import">Conferir importações</button></div></div>'+
- '<div class="grid2"><div class="card"><h2>Serviços existentes</h2>'+(services?services.slice(0,8).map(x=>'<div class="list-row"><span>'+esc(x.name)+'</span><b>'+esc(money(Math.round(Number(x.price)*100)))+'</b></div>').join('')||empty('Nenhum serviço ativo.'):empty('Consulta indisponível.'))+'</div><div class="card"><h2>Equipe existente</h2>'+(staff?staff.map(x=>'<div class="list-row"><span>'+esc(x.name)+'</span>'+pill('Ativo')+'</div>').join('')||empty('Nenhum profissional ativo.'):empty('Consulta indisponível.'))+'</div></div>';
-}
+async function overview(){await DASHBOARD.show(true);}
 function catalog(){
  $('#screen').innerHTML=heading('Produtos','Catálogo, valores, custos e comissões de venda.',products?'<button class="primary" id="new-product">+ Novo produto</button>':'')+warning()+'<div class="card"><div class="toolbar"><input id="product-search" placeholder="Buscar produto, categoria, marca ou código" aria-label="Buscar produto"><select id="product-filter" aria-label="Situação"><option value="all">Todos</option><option value="active">Ativos</option><option value="inactive">Inativos</option></select></div><div id="product-table"></div></div>';
  const update=()=>{let q=WCB.fold($('#product-search').value),f=$('#product-filter').value;let rows=(products||[]).filter(p=>(!q||WCB.fold([p.name,p.category,p.brand,p.sku].join(' ')).includes(q))&&(f==='all'||p.active===(f==='active')));
