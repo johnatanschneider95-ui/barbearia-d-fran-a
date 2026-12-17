@@ -76,8 +76,8 @@ async function loadNew(){
 async function render(){
  const id=++generation,view=active;
  $('#screen').innerHTML='<div class="card"><p>Consultando informações do banco…</p></div>';
- await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
- await ({overview,catalog,stock,commissions,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,import:importPage}[view])();
+ if(view!=='reports')await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
+ await ({overview,catalog,stock,commissions,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
 }
 function overview(){
  $('#screen').innerHTML=heading('Visão geral','Administração integrada à Barbearia D’França.')+warning()+
@@ -197,7 +197,7 @@ function applyBatch(id){
  if(f.get('confirm')!=='APLICAR')throw new Error('dados_invalidos');const r=await rpc('wcb_apply_products',{p_batch:id});showToast('Produtos incluídos: '+r.applied+' · Revisão: '+r.review);});
 }
 function go(view){
- if(!['overview','catalog','stock','commissions','commands','cash','payouts','history','import'].includes(view))return;active=view;
+ if(!['overview','catalog','stock','commissions','commands','cash','payouts','history','reports','import'].includes(view))return;active=view;
  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('.side').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');render();
 }
