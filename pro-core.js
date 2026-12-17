@@ -44,5 +44,11 @@
     if(!name||price===null||price<0||costRaw&&(cost===null||cost<0)||qtyRaw!==undefined&&!Number.isSafeInteger(qty)||commissionRaw!==undefined&&commission===null)throw new Error('Nome, valor ou outro campo numérico inválido.');
     return {source_id:id||null,name,category:first('categoria','category')||null,brand:first('marca','brand')||null,kind,sku:first('sku','codigo_barras','codigo')||null,price_cents:price,cost_cents:cost,initial_stock:qty,commission_pct:commission};
   }
-  return {fold,csv,cents,percentage,datasets,cleanImport,productFromRow};
+  function paymentBreakdown(rows,total){
+    const allowed=new Set(['cash','pix','credit_card','debit_card','transfer','other']);
+    if(!Number.isSafeInteger(total)||total<0||!Array.isArray(rows)||rows.length>12)throw new Error('pagamentos_invalidos');
+    const result=[];for(const row of rows){if(!allowed.has(row.method))throw new Error('pagamentos_invalidos');const raw=String(row.value??'').trim();if(!raw)continue;const value=cents(raw);if(value===null||value<0||value>9999999999999)throw new Error('pagamentos_invalidos');if(value)result.push({method:row.method,amount_cents:value});}
+    if(result.reduce((sum,row)=>sum+row.amount_cents,0)!==total)throw new Error('pagamento_divergente');return result;
+  }
+  return {fold,csv,cents,percentage,datasets,cleanImport,productFromRow,paymentBreakdown};
 });

@@ -44,9 +44,9 @@ O fornecedor informa no site oficial que exporta a base mediante contato pelo ch
 | Serviços/equipe | consulta ao cadastro real existente | permissões por perfil e regras específicas |
 | Produtos | cadastro/edição, custo/preço, SKU, comissão | variantes, fornecedor, estoque mínimo, vendas |
 | Estoque | contagem, entrada, saída e extrato (RPC com lock, saldo e idempotência) | inventário/validade |
-| Comissões | consulta ao percentual existente e novas regras com vigência | motor por item, fechamento, vales e pagamentos |
+| Comissões | regras com vigência, cálculo por item e acerto registrado, integrados ao novo PDV (homologação pendente) | reconciliação das taxas AppBarber, vales, relatórios, exceções e histórico |
 | Importação | leitor CSV, remoção de cabeçalhos restritos, staging, revisão e aplicação de produtos | adaptadores e reconciliação dos demais conjuntos |
-| Comandas/caixa/PDV | painel atual continua disponível | comandas, itens, pagamento dividido, abertura/fechamento, entradas/saídas, auditoria |
+| Comandas/caixa/PDV | novas telas e RPCs para comandas, itens, pagamento dividido, abertura/fechamento e entradas/saídas (homologação pendente) | vínculo operacional da agenda, estornos de vendas finalizadas, relatórios e histórico completo |
 | Clientes/financeiro | estruturas originais mantidas | CRM, crédito, contas a pagar/receber, fluxo, relatórios |
 | Pacotes/assinaturas | levantamento de requisitos | créditos, uso, renovação e cobrança |
 | Marketing/fidelidade | levantamento de requisitos | cupons, pontos, lembretes, avaliações e campanhas |
@@ -56,3 +56,11 @@ O fornecedor informa no site oficial que exporta a base mediante contato pelo ch
 `node --test tests/pro-core.test.cjs`: análise de CSV brasileiro, campos faltantes, números monetários, comissão, exclusão de cabeçalhos e rejeição de CSV estruturalmente inválido.
 - Validar a migração SQL em banco de testes com a estrutura real antes de deploy. Testar RLS como anon, profissional e admin, idempotência, concorrência e aplicação de lote.
 - Conferir navegador mobile e desktop, mensagens de erros e acesso com a sessão real do painel (sem divulgar credenciais).
+
+## Operação PRO — critérios da primeira implementação
+- `20261217200000_webcore_barber_operacao.sql` é aditiva: novas tabelas para caixa, comandas, itens, pagamentos, movimentos, comissões e acertos. A agenda e pagamentos originais não são alterados. Os registros importados do AppBarber não geram novas receitas, estoque ou comissão.
+- Gestor abre caixa e comanda, seleciona cliente/profissional e itens. O preço vem do cadastro atual; serviços sob consulta ou a partir de um valor exigem parametrização antes da venda. O desconto é por linha, como valor total; pagamento dividido exige soma exatamente igual ao devido. Não há integração de cobrança bancária nesta etapa.
+- No fechamento da nova comanda, bloqueios de linhas evitam estoque negativo e múltiplos lançamentos. As comissões são fixadas na inclusão do item: prevalecem regras por item sobre gerais; dentro de cada escopo, profissional sobre global e vigência mais recente. Percentual incide no valor líquido da linha; valor fixo é por unidade. Sem regra, é sinalizado para revisão. A taxa antiga por profissional é somente fallback para serviços e deve ser reconciliada com as taxas reais por serviço antes da virada.
+- Caixa: saldo esperado inclui fundo inicial, dinheiro recebido, suprimentos e sangrias; Pix/cartão/transferência constam como recebimentos, não como dinheiro físico. O acerto de comissões registra pagamento realizado externamente, não transfere fundos nem cria sangria automaticamente. O sistema ainda não suporta estorno de uma comanda finalizada.
+- Em `supabase/checks/test_operacao_rollback.sql` há uma suíte transacional de homologação para aplicar as três migrações sem o `commit` final e executar `ROLLBACK` após as asserções. Testa catálogo coletado, pagamentos exatos, rejeição de divergência, saldo, repetição, comissão e acesso não gestor. Execute preferencialmente em cópia de teste; nenhum lançamento de teste deve persistir.
+- Não instalar os módulos de produção até revisar políticas do cadastro `profiles`, validar as permissões e realizar backup restaurável. Não confundir resultado de teste transacional descartado com implantação.
