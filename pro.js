@@ -77,8 +77,8 @@ async function render(){
  const id=++generation,view=active;
  $('#screen').removeAttribute('aria-busy');
  $('#screen').innerHTML='<div class="card"><p>Consultando informações do banco…</p></div>';
- if(!['reports','overview'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
- await ({overview,catalog,stock,commissions,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
+ if(!['reports','overview','clients'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
+ await ({overview,catalog,stock,commissions,clients:CLIENTS.show,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
 }
 async function overview(){await DASHBOARD.show(true);}
 function catalog(){
@@ -193,7 +193,7 @@ function applyBatch(id){
  if(f.get('confirm')!=='APLICAR')throw new Error('dados_invalidos');const r=await rpc('wcb_apply_products',{p_batch:id});showToast('Produtos incluídos: '+r.applied+' · Revisão: '+r.review);});
 }
 function go(view){
- if(!['overview','catalog','stock','commissions','commands','cash','payouts','history','reports','import'].includes(view))return;active=view;
+ if(!['overview','catalog','stock','commissions','clients','commands','cash','payouts','history','reports','import'].includes(view))return;active=view;
  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('.side').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');render();
 }
