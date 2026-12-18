@@ -37,38 +37,50 @@ end $$;
 
 create or replace function public.wcb_import_private_clients()
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare r record; n text; p text; matched uuid; matches bigint; same_name boolean; result text; reason_text text;
 begin
  if not public.wcb_is_admin() then raise exception 'sem_permissao'; end if;
  perform pg_advisory_xact_lock(76417919);
- for r in select s.id,s.payload,wcb_migration_private.client_phone(s.payload->>'phone') as phone,
- (select count(distinct wcb_migration_private.client_name_norm(x.payload->>'name'))
- from wcb_migration_private.appbarber_snapshot x where x.dataset='clients'
- and wcb_migration_private.client_phone(x.payload->>'phone')=wcb_migration_private.client_phone(s.payload->>'phone')) as distinct_names
- from wcb_migration_private.appbarber_snapshot s
- left join wcb_migration_private.client_import_map m on m.snapshot_id=s.id
- where s.dataset='clients' and m.snapshot_id is null order by s.id
- loop
-  n:=btrim(coalesce(r.payload->>'name',''));p:=r.phone;matched:=null;result:='review';
-  if length(n) not between 1 and 200 then reason_text:='nome_invalido';
-  elsif p is null then reason_text:='telefone_invalido';
-  elsif r.distinct_names>1 then reason_text:='conflito_origem';
-  else
-   select count(*),bool_and(wcb_migration_private.client_name_norm(c.name)=wcb_migration_private.client_name_norm(n))
-   into matches,same_name from public.clients c where wcb_migration_private.client_phone(c.phone)=p;
-   if matches=0 then
-    insert into public.clients(name,phone,whatsapp_opt_in) values(n,p,false)
-    on conflict(phone) do nothing returning id into matched;
-    if matched is not null then result:='inserted';reason_text:='novo_sem_consentimento';
-    else reason_text:='conflito_base'; end if;
-   elsif matches=1 and same_name then
-    select c.id into matched from public.clients c where wcb_migration_private.client_phone(c.phone)=p;
-    result:='linked';reason_text:='cadastro_existente';
-   else reason_text:='conflito_base'; end if;
-  end if;
-  insert into wcb_migration_private.client_import_map(snapshot_id,client_id,outcome,reason)
-  values(r.id,matched,result,reason_text);
- end loop;
+ -- Normalize each source / current record once. Bulk insert and reconcile atomically.
+ with source as materialized (
+  select s.id,btrim(coalesce(s.payload->>'name','')) as name,
+  wcb_migration_private.client_name_norm(s.payload->>'name') as normalized_name,
+  wcb_migration_private.client_phone(s.payload->>'phone') as phone
+  from wcb_migration_private.appbarber_snapshot s where s.dataset='clients'
+ ), conflicts as materialized (
+  select phone,count(distinct normalized_name) as names from source group by phone
+ ), current_clients as materialized (
+  select c.id,wcb_migration_private.client_phone(c.phone) as phone,
+  wcb_migration_private.client_name_norm(c.name) as normalized_name from public.clients c
+ ), existing as materialized (
+  select phone,count(*) as matches,(array_agg(id order by id))[1] as client_id,
+  min(normalized_name) as normalized_name from current_clients where phone is not null group by phone
+ ), candidates as materialized (
+  select s.*,e.client_id,
+  case when length(s.name) not between 1 and 200 then 'nome_invalido'
+  when s.phone is null then 'telefone_invalido'
+  when g.names>1 then 'conflito_origem'
+  when coalesce(e.matches,0)=0 then 'new'
+  when e.matches=1 and e.normalized_name=s.normalized_name then 'cadastro_existente'
+  else 'conflito_base' end as disposition
+  from source s left join conflicts g on g.phone=s.phone left join existing e on e.phone=s.phone
+  left join wcb_migration_private.client_import_map m on m.snapshot_id=s.id where m.snapshot_id is null
+ ), new_rows as materialized (
+  select distinct on(phone) id,phone,name from candidates where disposition='new' order by phone,id
+ ), inserted as (
+  insert into public.clients(name,phone,whatsapp_opt_in)
+  select name,phone,false from new_rows on conflict(phone) do nothing returning id,phone
+ )
+ insert into wcb_migration_private.client_import_map(snapshot_id,client_id,outcome,reason)
+ select c.id,
+ case when c.disposition='cadastro_existente' then c.client_id when c.disposition='new' then i.id else null end,
+ case when c.disposition='cadastro_existente' then 'linked'
+ when c.disposition='new' and i.id is not null then case when c.id=n.id then 'inserted' else 'linked' end
+ else 'review' end,
+ case when c.disposition='new' and i.id is null then 'conflito_base'
+ when c.disposition='new' then case when c.id=n.id then 'novo_sem_consentimento' else 'cadastro_existente' end
+ else c.disposition end
+ from candidates c left join new_rows n on c.phone=n.phone and c.disposition='new'
+ left join inserted i on c.phone=i.phone and c.disposition='new';
  return public.wcb_client_import_summary();
 end $$;
 
