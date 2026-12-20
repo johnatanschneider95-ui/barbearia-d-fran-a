@@ -109,7 +109,7 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 .lg-card h1{font-size:34px;color:#fff;margin-bottom:6px}
 .team{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 12px}
 .tile{background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.35);border-radius:16px;padding:10px 12px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px;font:500 14px var(--sans);transition:transform .25s,border-color .25s,background .25s}
-.tile:hover,.tile.on{border-color:var(--gold);transform:translateY(-3px);background:rgba(212,175,55,.1)}.tile .av svg{width:22px;height:22px;fill:var(--gold)}
+.tile[data-k="__admin"] b{font-size:12px;white-space:nowrap}.tile:hover,.tile.on{border-color:var(--gold);transform:translateY(-3px);background:rgba(212,175,55,.1)}.tile .av svg{width:22px;height:22px;fill:var(--gold)}
 .pwrap{position:relative}.pwrap input{padding-right:92px}.pwrap button{position:absolute;right:6px;top:11px;background:none;border:0;color:var(--gold);padding:8px 10px;cursor:pointer;font:500 14px var(--sans)}
 @media(max-width:800px){.lg{justify-content:center;padding:24px 16px}.lg-bg::after{background:rgba(0,0,0,.72)}.lg-str{opacity:.7}}
 @media(prefers-reduced-motion:reduce){.lg-bg,.lg-str{animation:none!important}}
@@ -162,7 +162,7 @@ async function loadTeam(){
   const t=$("#team");if(!t)return;let bs=[];
   try{bs=await fetch(CFG.URL+"/rest/v1/barbers?select=name,photo_path&active=eq.true&order=name",{headers:{apikey:CFG.KEY}}).then(r=>r.json())}catch(e){}
   if(!Array.isArray(bs))bs=[];if(!$("#team"))return;
-  t.innerHTML=[`<button type="button" class="tile" data-k="__admin"><span class="av">${svg(CROWN)}</span><b>Dono</b></button>`].concat(bs.map(b=>`<button type="button" class="tile" data-k="${esc(b.name)}">${av(b,"av")}<b>${esc(b.name)}</b></button>`)).join("");
+  t.innerHTML=[`<button type="button" class="tile" data-k="__admin"><span class="av">${svg(CROWN)}</span><b>Administrador</b></button>`].concat(bs.map(b=>`<button type="button" class="tile" data-k="${esc(b.name)}">${av(b,"av")}<b>${esc(b.name)}</b></button>`)).join("");
   t.onclick=e=>{const b=e.target.closest(".tile");if(!b)return;t.querySelectorAll(".tile").forEach(x=>x.classList.toggle("on",x===b));const em=known()[b.dataset.k]||"";$("#em").value=em;(em?$("#pw"):$("#em")).focus()};
 }
 async function start(){
@@ -334,12 +334,12 @@ async function res(){
 const BL={requested:"Aguardando aprovação",approved:"Aprovado",rejected:"Recusado"};
 async function folga(){
   const V=$("#view"),adm=me.role==="admin",today=isoToday();
-  V.innerHTML=`<h2>Folgas e bloqueios</h2><p class="mut">${adm?"Aprove pedidos da equipe e bloqueie horários ou dias (feriados, folgas). Períodos bloqueados não aparecem para os clientes.":"Peça o bloqueio de um horário ou dia. O dono precisa aprovar. Depois de aprovado, os clientes não conseguem agendar no período."}</p><form id="bf" class="card">${adm?`<label>Quem<select id="bw"><option value="">Toda a barbearia</option>${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Data<input type="date" id="bdt" min="${today}" value="${today}" required></label><label class="ckl2"><input type="checkbox" id="bd"> Dia inteiro</label><div class="two"><label>De<input type="time" id="b1" value="09:00"></label><label>Até<input type="time" id="b2" value="19:30"></label></div><label>Motivo (opcional)<input id="br" maxlength="120"></label><button class="btn">${adm?"Bloquear":"Pedir bloqueio"}</button></form><h3>Próximos bloqueios</h3><div id="bl">Carregando…</div>`;
+  V.innerHTML=`<h2>Folgas e bloqueios</h2><p class="mut">${adm?"Aprove pedidos da equipe e bloqueie horários ou dias (feriados, folgas). Períodos bloqueados não aparecem para os clientes.":"Peça o bloqueio de um horário ou dia. O administrador precisa aprovar. Depois de aprovado, os clientes não conseguem agendar no período."}</p><form id="bf" class="card">${adm?`<label>Quem<select id="bw"><option value="">Toda a barbearia</option>${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Data<input type="date" id="bdt" min="${today}" value="${today}" required></label><label class="ckl2"><input type="checkbox" id="bd"> Dia inteiro</label><div class="two"><label>De<input type="time" id="b1" value="09:00"></label><label>Até<input type="time" id="b2" value="19:30"></label></div><label>Motivo (opcional)<input id="br" maxlength="120"></label><button class="btn">${adm?"Bloquear":"Pedir bloqueio"}</button></form><h3>Próximos bloqueios</h3><div id="bl">Carregando…</div>`;
   $("#bd").onchange=e=>{$("#b1").disabled=$("#b2").disabled=e.target.checked};
   $("#bf").onsubmit=async e=>{e.preventDefault();const d=$("#bdt").value,full=$("#bd").checked,t1=full?"00:00":$("#b1").value,t2=full?"23:59":$("#b2").value;
     if(!full&&t2<=t1)return toast("O horário final precisa ser depois do inicial.");
     const btn=$("#bf button");btn.disabled=true;
-    try{await db("blocked_slots",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({barber_id:adm?($("#bw").value||null):me.barber.id,starts_at:new Date(`${d}T${t1}:00-03:00`).toISOString(),ends_at:new Date(`${d}T${t2}:00-03:00`).toISOString(),reason:$("#br").value.trim()||null,status:adm?"approved":"requested",requested_by:sess.uid})});toast(adm?"Período bloqueado.":"Pedido enviado ao dono.");folga()}
+    try{await db("blocked_slots",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify({barber_id:adm?($("#bw").value||null):me.barber.id,starts_at:new Date(`${d}T${t1}:00-03:00`).toISOString(),ends_at:new Date(`${d}T${t2}:00-03:00`).toISOString(),reason:$("#br").value.trim()||null,status:adm?"approved":"requested",requested_by:sess.uid})});toast(adm?"Período bloqueado.":"Pedido enviado ao administrador.");folga()}
     catch(x){toast("Não foi possível salvar.");btn.disabled=false}};
   try{
     const r=await db(`blocked_slots?select=id,barber_id,starts_at,ends_at,reason,status,barbers(name)&ends_at=gte.${new Date().toISOString()}&order=starts_at`);
@@ -430,7 +430,7 @@ async function fin(){
   }catch(e){$("#fo").textContent="Não foi possível carregar o financeiro. Confirme que o arquivo d_franca_painel3.sql foi executado."}
 }
 
-/* ---------- gestão: serviços, preços e horários (dono) ---------- */
+/* ---------- gestão: serviços, preços e horários (administrador) ---------- */
 async function gestao(){
   $("#view").innerHTML=`<h2>Serviços e horários</h2><div class="seg" role="group" aria-label="Seção"><button data-g="svc" aria-pressed="${gtab==="svc"}">Serviços e preços</button><button data-g="hrs" aria-pressed="${gtab==="hrs"}">Horários</button></div><div id="gv">Carregando…</div>`;
   document.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{gtab=x.dataset.g;gestao()});
