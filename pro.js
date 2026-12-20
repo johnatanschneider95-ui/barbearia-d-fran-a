@@ -39,7 +39,7 @@ async function list(path,max=5000){
 function errorText(e){if(e?.code==='PGRST205'||e?.code==='42P01'||e?.code==='PGRST202')return 'Módulo ainda não instalado no banco. Aplique a migração revisada primeiro.';
  if(e?.code==='23505')return 'Registro duplicado. Confira o código ou a regra existente.';
  if(e?.status===401||e?.status===403)return 'A sessão expirou ou este perfil não tem permissão.';
- const friendly={estoque_requer_contagem:'Registre a contagem inicial antes de movimentar o estoque.',estoque_insuficiente:'O saldo não é suficiente para essa saída.',coluna_restrita:'O arquivo possui uma coluna restrita que deve ser removida.',lote_invalido:'O lote está inválido, muito grande ou já foi processado.',dados_invalidos:'Confira os campos informados.',sem_permissao:'Esta operação é exclusiva do gestor.',caixa_fechado:'Abra o caixa antes de registrar a operação.',caixa_ja_aberto:'Já existe um caixa aberto.',comanda_invalida:'Comanda não encontrada.',comanda_nao_aberta:'A comanda não está mais aberta.',comanda_vazia:'Adicione ao menos um item.',pagamentos_invalidos:'Confira os valores e as formas de pagamento.',pagamento_divergente:'A soma dos pagamentos deve corresponder ao total.',preco_a_confirmar:'O preço deste serviço precisa ser confirmado no cadastro.',produto_invalido:'Produto indisponível para venda.',comissao_invalida:'Um dos lançamentos já foi acertado ou pertence a outro profissional.'};return friendly[e?.message]||'Não foi possível concluir. Confira a conexão e os dados, sem repetir lançamentos.';
+ const friendly={estoque_requer_contagem:'Registre a contagem inicial antes de movimentar o estoque.',estoque_insuficiente:'O saldo não é suficiente para essa saída.',coluna_restrita:'O arquivo possui uma coluna restrita que deve ser removida.',lote_invalido:'O lote está inválido, muito grande ou já foi processado.',dados_invalidos:'Confira os campos informados.',sem_permissao:'Esta operação é exclusiva do gestor.',caixa_fechado:'Abra o caixa antes de registrar a operação.',caixa_ja_aberto:'Já existe um caixa aberto.',comanda_invalida:'Comanda não encontrada.',comanda_nao_aberta:'A comanda não está mais aberta.',comanda_vazia:'Adicione ao menos um item.',pagamentos_invalidos:'Confira os valores e as formas de pagamento.',pagamento_divergente:'A soma dos pagamentos deve corresponder ao total.',preco_a_confirmar:'O preço deste serviço precisa ser confirmado no cadastro.',produto_invalido:'Produto indisponível para venda.',comissao_invalida:'Um dos lançamentos já foi acertado ou pertence a outro profissional.',plano_incompleto:'Complete os serviços e a validade antes de ativar o plano.',plano_precisa_cliente:'Selecione um cliente cadastrado para vender ou usar um plano.',credito_indisponivel:'O crédito está vencido, indisponível ou não tem saldo suficiente.',assinatura_ativa:'O cliente ainda possui um ciclo ativo dessa assinatura. Renove após o vencimento.',pontos_insuficientes:'O cliente não tem pontos suficientes.',servico_invalido:'Confira se os serviços estão ativos.'};return friendly[e?.message]||'Não foi possível concluir. Confira a conexão e os dados, sem repetir lançamentos.';
 }
 function heading(title,desc,action=''){return '<div class="screen-header"><div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p></div>'+action+'</div>'}
 function warning(){return migrationError?'<div class="notice">Os módulos novos aguardam a migração no Supabase. O painel atual permanece disponível.</div>':'';}
@@ -77,8 +77,8 @@ async function render(){
  const id=++generation,view=active;
  $('#screen').removeAttribute('aria-busy');
  $('#screen').innerHTML='<div class="card"><p>Consultando informações do banco…</p></div>';
- if(!['reports','overview','clients'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
- await ({overview,catalog,stock,commissions,clients:CLIENTS.show,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
+ if(!['reports','overview','clients','loyalty'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
+ await ({overview,catalog,stock,commissions,clients:CLIENTS.show,plans:PLANS.show,loyalty:PLANS.loyalty,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
 }
 async function overview(){await DASHBOARD.show(true);}
 function catalog(){
@@ -193,7 +193,7 @@ function applyBatch(id){
  if(f.get('confirm')!=='APLICAR')throw new Error('dados_invalidos');const r=await rpc('wcb_apply_products',{p_batch:id});showToast('Produtos incluídos: '+r.applied+' · Revisão: '+r.review);});
 }
 function go(view){
- if(!['overview','catalog','stock','commissions','clients','commands','cash','payouts','history','reports','import'].includes(view))return;active=view;
+ if(!['overview','catalog','stock','commissions','clients','plans','loyalty','commands','cash','payouts','history','reports','import'].includes(view))return;active=view;
  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('.side').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');render();
 }
