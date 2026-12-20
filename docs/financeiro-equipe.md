@@ -1,0 +1,7 @@
+# Financeiro e profissionais
+- Quatro novas tabelas com RLS administrativo: fornecedores, contas a pagar/receber, baixas e estornos. Nenhum histórico financeiro é carregado; a operação começa vazia.
+- Título aberto não movimenta caixa. Baixas parciais registram valores efetivamente pagos/recebidos; não enviam pagamentos nem cobram o cliente.
+- Apenas dinheiro faz entrada/saída no caixa aberto. Estorno preserva a baixa original, restabelece o saldo e registra a contrapartida quando em dinheiro. Título só é cancelado se não houver baixa ativa. Títulos com baixa não podem ser editados.
+- Fluxo mensal/anual: vendas recebidas em comandas + outras receitas líquidas − despesas líquidas − acertos de comissões pagos. Saldos de abertura e movimentações manuais do caixa não são duplicados. Não é lucro contábil; a gestão depende dos registros feitos. Pendências são o saldo atual de títulos com vencimento no período; estornos entram no dia do registro.
+- Fornecedores são cadastrados quando necessário. Profissionais existentes preservam os vínculos, roles, senhas e preços. Rascunhos novos não ficam públicos nem recebem login. O proprietário precisa provisionar a identidade por um processo seguro separado. A desativação é impedida com agenda futura pendente/confirmada ou comanda aberta. O comparativo de profissionais da origem é apenas informativo.
+- Ensaio em supabase/tests/financeiro_equipe_homologacao.sql deve ser anexado à migração terminando em ROLLBACK, nunca COMMIT. Teste com IDs existentes selecionados internamente e registros fictícios não persistidos.

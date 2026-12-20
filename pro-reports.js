@@ -3,7 +3,7 @@
 const REPORTS=(()=>{
  const months=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
  const local=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}).split('-');
- let year=Number(local[0]),month=Number(local[1]),mode='monthly',source='historical',request=0;
+ let year=Number(local[0]),month=Number(local[1]),mode='monthly',source='live',request=0;
  const count=n=>n==null?'—':Number(n).toLocaleString('pt-BR');
  const date=s=>s?s.slice(0,10).split('-').reverse().join('/'):'—';
  const currency=v=>v==null?'':(Number(v)/100).toFixed(2).replace('.',',');
@@ -26,6 +26,7 @@ const REPORTS=(()=>{
   for(const p of d.professionals||[])rows.push([p.professional,p.count,currency(p.total_cents),currency(p.paid_cents),currency(p.pending_cents),p.missing_amounts]);
   rows.push([],hist?['Item','Lançamentos de comissão','Comissão (R$)','Sem valor']:['Item','Tipo','Quantidade','Faturamento (R$)']);
   for(const i of d.items||[])rows.push(hist?[i.item,i.count,currency(i.commission_cents),i.missing_amounts]:[i.item,({service:'Serviço',product:'Produto',package:'Pacote',subscription:'Assinatura'})[i.kind]||i.kind,i.quantity,currency(i.revenue_cents)]);
+  if(!hist&&d.finance_flow){const ff=d.finance_flow;rows.push([],['Fluxo financeiro registrado','Valor (R$)'],['Vendas recebidas',currency(ff.sales_cents)],['Outras receitas recebidas',currency(ff.other_receipts_cents)],['Despesas pagas',currency(ff.expenses_cents)],['Comissões pagas',currency(ff.payouts_cents)],['Fluxo líquido registrado',currency(ff.net_cents)],['A pagar: saldo atual de vencimentos no período',currency(ff.pending_pay_cents)],['A receber: saldo atual de vencimentos no período',currency(ff.pending_receive_cents)]);}
   if(!hist){rows.push([],['Forma de pagamento','Valor (R$)']);for(const p of d.payments||[])rows.push([p.method,currency(p.cents)]);}
   return rows;
  }
@@ -60,6 +61,7 @@ const REPORTS=(()=>{
   card('Caixa e financeiro',hist?'Financeiro da origem por vencimento. Valores mantêm o sinal original; não representam lucro nem são somados ao faturamento.':'Movimentações manuais não são vendas.','<div class="list-row"><span>Caixas fechados</span><b>'+esc(count(k.closed_count))+'</b></div><div class="list-row"><span>Caixas abertos</span><b>'+esc(count(k.open_count))+'</b></div>'+(hist?'<div class="list-row"><span>Créditos (C)</span><b>'+esc(money(f.credit_cents))+'</b></div><div class="list-row"><span>Débitos (D)</span><b>'+esc(money(f.debit_cents))+'</b></div><div class="list-row"><span>Lançamentos com baixa informada</span><b>'+esc(count(f.settled_count))+'</b></div>':'<div class="list-row"><span>Entradas manuais</span><b>'+esc(money(d.manual_entries.in_cents))+'</b></div><div class="list-row"><span>Saídas manuais</span><b>'+esc(money(d.manual_entries.out_cents))+'</b></div><div class="list-row"><span>Diferença caixa fechado</span><b>'+esc(money(k.difference_cents))+'</b></div>'))+'</div>';
   html+=card('Comissões por profissional','Valores de cada lançamento na origem; não recalculados pela taxa atual.',table(['Profissional','Lançamentos','Total','Pagas','Pendentes','Sem valor'],(d.professionals||[]).map(p=>[esc(p.professional),esc(count(p.count)),esc(money(p.total_cents)),esc(money(p.paid_cents)),esc(money(p.pending_cents)),esc(count(p.missing_amounts))])));
   html+=card(hist?'Itens no relatório de comissões':'Itens mais vendidos',hist?'Até 20 itens por número de lançamentos de comissão; não equivale à quantidade vendida.':'Até 20 itens por quantidade registrada nas comandas fechadas.',table(hist?['Item','Lançamentos','Comissão','Sem valor']:['Item','Tipo','Qtd.','Faturamento'],(d.items||[]).map(i=>hist?[esc(i.item),esc(count(i.count)),esc(money(i.commission_cents)),esc(count(i.missing_amounts))]:[esc(i.item),esc(({service:'Serviço',product:'Produto',package:'Pacote',subscription:'Assinatura'})[i.kind]||i.kind),esc(count(i.quantity)),esc(money(i.revenue_cents))])));
+  if(!hist&&d.finance_flow)html+=FINANCE.flowCard(d.finance_flow);
   if(!hist)html+=card('Formas de pagamento','Pagamentos das comandas fechadas no período.',table(['Forma','Total'],(d.payments||[]).map(p=>[esc(({cash:'Dinheiro',pix:'Pix',credit_card:'Crédito',debit_card:'Débito',transfer:'Transferência',other:'Outros'})[p.method]||p.method),esc(money(p.cents))])));
   return html;
  }
@@ -71,7 +73,8 @@ const REPORTS=(()=>{
   filter.elements['report-mode'].onchange=e=>{$('#report-month-label').hidden=e.target.value==='annual'};
   filter.onsubmit=e=>{e.preventDefault();mode=filter.elements['report-mode'].value;year=Number(filter.elements['report-year'].value);month=Number(filter.elements['report-month'].value);source=filter.elements['report-source'].value;show()};
   try{
-   const r=await rpc('wcb_report_period',{p_year:year,p_month:mode==='annual'?null:month});
+   const params={p_year:year,p_month:mode==='annual'?null:month};
+   const [r,flow]=await Promise.all([rpc('wcb_report_period',params),source==='live'?rpc('wcb_fin_report',params).catch(()=>null):Promise.resolve(null)]);if(flow&&r?.live)r.live.finance_flow=flow;
    if(id!==request||gen!==generation||active!=='reports')return;
    if(!r||!r[source])throw new Error('dados_invalidos');
    $('#report-result').innerHTML=body(r,source);
