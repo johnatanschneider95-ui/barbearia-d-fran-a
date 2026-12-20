@@ -60,8 +60,8 @@ async function boot(){
   sess=readSession();if(!sess?.uid){gate('Entre com a conta de administrador da barbearia para acessar o Dashboard.');return}
   const p=await db('profiles?select=role,full_name&id=eq.'+encodeURIComponent(sess.uid));
   if(!p?.length||p[0].role!=='admin'){gate('Este módulo está disponível somente para o gestor autorizado. Os barbeiros continuam no painel da equipe.');return}
-  profile=p[0];$('#who').textContent=profile.full_name||'Gestor';$('#initial').textContent=(profile.full_name||'G')[0].toUpperCase();$('#today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Sao_Paulo'});
-  $('#gate').hidden=true;$('#app').hidden=false;const q=new URLSearchParams(location.search),cmd=q.get('comanda');if(cmd&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(cmd)){OPS.openFocus(cmd);return}if(q.get('view')==='reports'){go('reports');return}await render();
+  profile=p[0];$('#pro-nav').innerHTML=WCB_NAV.navHtml('admin','pro','overview');$('#who').textContent=profile.full_name||'Gestor';$('#initial').textContent=(profile.full_name||'G')[0].toUpperCase();$('#today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Sao_Paulo'});
+  $('#gate').hidden=true;$('#app').hidden=false;startProAlerts();const q=new URLSearchParams(location.search),cmd=q.get('comanda');if(cmd&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(cmd)){OPS.openFocus(cmd);return}if(WCB_NAV.validPro(q.get('view'))&&q.get('view')!=='overview'){go(q.get('view'));return}await render();
  }catch(e){gate('Não foi possível validar a sessão. Entre novamente pelo painel atual.')}
 }
 async function loadLegacy(){
@@ -192,8 +192,30 @@ function applyBatch(id){
  modal('Aplicar produtos revisados','<p>Serão adicionados somente produtos válidos deste lote de '+esc(b.record_count)+' registros. Duplicados não serão sobrescritos. Confira as quantidades com o estoque físico.</p>'+form('<label class="wide"><span>Digite APLICAR para confirmar</span>'+input('confirm','text','','required autocomplete="off"')+'</label>','Aplicar produtos'),async f=>{
  if(f.get('confirm')!=='APLICAR')throw new Error('dados_invalidos');const r=await rpc('wcb_apply_products',{p_batch:id});showToast('Produtos incluídos: '+r.applied+' · Revisão: '+r.review);});
 }
+let proAlertTimer=null,proLastSeen=null,proAlertOn=true,proAlertBusy=false,proAudio=null;
+function startProAlerts(){
+ const button=$('#pro-alert');if(!button)return;
+ try{proAlertOn=localStorage.getItem('dfranca_alert')!=='off'}catch{}
+ proLastSeen=new Date().toISOString();
+ const paint=()=>{button.textContent='Avisos '+(proAlertOn?'ligados':'desligados');button.setAttribute('aria-pressed',String(proAlertOn))};paint();
+ const beep=()=>{try{proAudio=proAudio||new (window.AudioContext||window.webkitAudioContext)();if(proAudio.state!=='running')return;const o=proAudio.createOscillator(),g=proAudio.createGain();o.connect(g);g.connect(proAudio.destination);o.frequency.value=880;g.gain.setValueAtTime(.16,proAudio.currentTime);g.gain.exponentialRampToValueAtTime(.001,proAudio.currentTime+.5);o.start();o.stop(proAudio.currentTime+.5)}catch{}};
+ // Unlock audio only after an actual user gesture, preserving browser autoplay rules.
+ document.addEventListener('pointerdown',()=>{try{if(proAlertOn){proAudio=proAudio||new (window.AudioContext||window.webkitAudioContext)();proAudio.resume().catch(()=>{})}}catch{}},{once:true});
+ button.onclick=()=>{proAlertOn=!proAlertOn;try{localStorage.setItem('dfranca_alert',proAlertOn?'on':'off')}catch{}paint();if(proAlertOn){try{proAudio=proAudio||new (window.AudioContext||window.webkitAudioContext)();proAudio.resume().then(beep).catch(()=>{})}catch{}if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});showToast('Avisos de novos agendamentos ativados.')}else proLastSeen=new Date().toISOString()};
+ if(proAlertTimer)clearInterval(proAlertTimer);
+ proAlertTimer=setInterval(async()=>{
+  if(!sess||!proAlertOn||proAlertBusy||$('#app').hidden)return;proAlertBusy=true;
+  try{
+   const r=await db('appointments?select=id,created_at,starts_at,clients(name),services(name),barbers(name)&created_at=gt.'+encodeURIComponent(proLastSeen)+'&status=in.(pending,confirmed)&order=created_at');
+   if(!r?.length)return;proLastSeen=r[r.length-1].created_at;const x=r[r.length-1],message=(r.length>1?r.length+' novos agendamentos · ':'Novo agendamento · ')+(x.clients?.name||'Cliente')+' · '+(x.services?.name||'Serviço')+' · '+dateTime(x.starts_at)+' · '+(x.barbers?.name||'Profissional');
+   beep();showToast(message);if('Notification' in window&&Notification.permission==='granted')try{new Notification("D'França Barbearia",{body:message,icon:'img/icon-192.png'})}catch{}
+   if(active==='overview'&&!$('#modal').open)render();
+  }catch{}finally{proAlertBusy=false}
+ },20000);
+}
 function go(view){
- if(!['overview','catalog','stock','commissions','clients','plans','loyalty','finance','suppliers','team','commands','cash','payouts','history','reports','import'].includes(view))return;active=view;
+ if(!WCB_NAV.validPro(view))return;active=view;
+ if(view!=='commands'||!new URLSearchParams(location.search).has('comanda'))history.replaceState(null,'',WCB_NAV.href(view,'pro'));
  document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  $('.side').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');render();
 }

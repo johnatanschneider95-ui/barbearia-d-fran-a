@@ -116,9 +116,10 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 #app.lgmode{display:block}
 .lg{max-width:none;margin:0;width:100%}
 @media(max-width:800px){.lg-bg{background-position:68% center}.lg-bg::after{background:rgba(0,0,0,.55)}}
-</style></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
+</style><link rel="stylesheet" href="pro-team-ui.css"></head><body><div id="app"></div><div id="toast" role="status" aria-live="polite"></div>
 <script src="config.js"></script>
 <script src="pro-entry.js"></script>
+<script src="pro-nav.js"></script>
 <script>
 const SK="dfranca_sess",TZ="America/Sao_Paulo",$=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -149,7 +150,7 @@ let clk=null;
 const known=()=>{try{return JSON.parse(localStorage.getItem("dfranca_known"))||{}}catch(e){return {}}};
 function remember(){try{const k=known();k[me.role==="admin"?"__admin":me.barber.name]=sess.em;localStorage.setItem("dfranca_known",JSON.stringify(k))}catch(e){}}
 function loginView(m){
-  $("#app").className="lgmode";$("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Entre com o seu e-mail. O administrador acessa o Dashboard PRO; os profissionais acessam a agenda e os atendimentos.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
+  document.body.classList.remove("team-pro");$("#app").className="lgmode";$("#app").innerHTML=`<div class="lg-bg"></div><i class="lg-str a"></i><i class="lg-str b"></i><div class="pole"></div><main class="lg"><section class="lg-card"><div class="lg-brand"><img src="img/logo.webp" alt="D'França Barbearia"><div><b>D'França</b><small>Barbearia</small></div></div><h1>Acesso da equipe</h1><p class="mut">Entre com o seu e-mail. O administrador acessa o Dashboard PRO; os profissionais acessam a agenda e os atendimentos.</p><div class="team" id="team" aria-label="Escolha o seu perfil"></div><form id="lf"><label>E-mail<input id="em" type="email" autocomplete="username" required></label><label>Senha<div class="pwrap"><input id="pw" type="password" autocomplete="current-password" required><button type="button" id="eye" aria-label="Mostrar senha">Mostrar</button></div></label><button class="btn" style="width:100%">Entrar</button></form><p id="err" role="alert">${esc(m||"")}</p><a href="index.html">← Voltar ao site</a></section></main>`;
   $("#eye").onclick=()=>{const p=$("#pw"),h=p.type==="password";p.type=h?"text":"password";$("#eye").textContent=h?"Ocultar":"Mostrar"};
   $("#lf").onsubmit=async e=>{e.preventDefault();const b=$("#lf .btn");b.disabled=true;$("#err").textContent="";
     try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}
@@ -165,24 +166,28 @@ async function loadTeam(){
 }
 async function start(){
   try{
-    const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
+    const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];if(!["admin","barber"].includes(me.role))throw new Error("sem_permissao");
     const next=typeof WCB_ENTRY!=="undefined"?WCB_ENTRY.destination(me.role,location.search):null;
     if(next){remember();location.replace(next);return;}
     [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price,price_from,price_on_request&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
-    shell();remember();
+    tab=WCB_NAV.teamTab(me.role,location.search);shell();remember();
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
 function shell(){
-  const adm=me.role==="admin",T=[["agenda","Agenda"],["novo","Atender"],["comandas","Comandas"],["res","Resultados"],["folga","Folgas"],...(adm?[["gestao","Gestão"]]:[]),["conta","Conta"]];
-  const dtx=()=>{const n=new Date();$("#dtx").textContent=n.toLocaleDateString("pt-BR",{timeZone:TZ,day:"numeric",month:"long",year:"numeric"});$("#tmx").textContent=n.toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})};
-  $("#app").className="";$("#app").innerHTML=`<nav class="tabs" role="tablist"><div class="sb-logo"><img src="img/logo.webp" alt="D'França Barbearia"></div>${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${svg(IC[k])}<span>${l}</span></button>`).join("")}<div class="sb-foot">${svg(CROWN)}<span>Qualidade e estilo em cada detalhe.</span></div></nav><header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><div class="dtp">${svg(IC.cal)}<span id="dtx"></span><i></i>${svg(IC.clk)}<span id="tmx"></span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><main id="view"></main>`;
+  const adm=me.role==="admin";
+  const dtx=()=>{const n=new Date();$("#dtx").textContent=n.toLocaleDateString("pt-BR",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"});};
+  document.body.classList.add("team-pro");$("#app").className="team-app";$("#app").innerHTML=`<aside class="team-sidebar" id="team-sidebar" aria-label="Navegação"><a class="team-brand" href="${adm?"gestao-pro.html":"painel.html?modo=equipe"}"><img src="img/logo.webp" alt=""><div><strong>D'França</strong><span>GESTÃO PRO</span></div></a><nav id="team-nav" aria-label="Módulos">${WCB_NAV.navHtml(me.role,"team",tab)}</nav><div class="team-sidebar-foot"><small>WebCore Barber</small><a href="index.html#agendar" target="_blank" rel="noopener">Agendamento do cliente ↗</a></div></aside><button id="team-backdrop" class="team-backdrop" aria-label="Fechar menu" hidden></button><div class="team-workspace"><header class="team-topbar"><button id="team-menu" class="team-icon" aria-label="Abrir menu" aria-controls="team-sidebar" aria-expanded="false">${svg('<path d="M4 6h16M4 12h16M4 18h16"/>')}</button><div class="team-top-title"><b>${adm?"Gestão da barbearia":"Painel do profissional"}</b><small id="dtx"></small></div><div class="team-account">${adm?`<span class="team-initial">${esc((me.full_name||"G")[0].toUpperCase())}</span>`:av(me.barber,"av team-account-avatar")}<div class="team-account-name"><strong>${esc(me.full_name||me.barber?.name||"Profissional")}</strong><small>${adm?"Administração":"Barbeiro"}</small></div><button class="btn ghost sm al" id="al" title="Avisos de novos agendamentos" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></div></header><main id="view" class="team-screen"></main></div>`;
   dtx();clearInterval(clk);clk=setInterval(dtx,30000);
+  const closeMenu=()=>{$("#team-sidebar").classList.remove("open");$("#team-menu").setAttribute("aria-expanded","false");$("#team-backdrop").hidden=true};
+  $("#team-menu").onclick=()=>{if($("#team-sidebar").classList.contains("open"))return closeMenu();$("#team-sidebar").classList.add("open");$("#team-menu").setAttribute("aria-expanded","true");$("#team-backdrop").hidden=false};
+  $("#team-backdrop").onclick=closeMenu;
+  $("#app").onkeydown=e=>{if(e.key==="Escape"&&$("#team-sidebar")?.classList.contains("open")){closeMenu();$("#team-menu").focus()}};
   $("#out").onclick=()=>logout();
   $("#al").onclick=()=>{alertOn=!alertOn;try{localStorage.setItem("dfranca_alert",alertOn?"on":"off")}catch(e){}$("#al").setAttribute("aria-pressed",alertOn);$("#al").textContent="Avisos "+(alertOn?"ligados":"desligados");
     if(alertOn){beep();if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();toast("Você será avisado a cada novo agendamento.")}};
   if(!aTimer){lastSeen=new Date().toISOString();aTimer=setInterval(poll,20000)}
-  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));view()});
+  $("#team-nav").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;$("#team-nav").querySelectorAll("[data-t]").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});history.replaceState(null,"",WCB_NAV.href(tab,"team"));closeMenu();view();window.scrollTo({top:0,behavior:"instant"})});
   view();
 }
 const view=()=>({agenda,novo,comandas:teamCommands,res,folga,gestao,conta}[tab])();
@@ -196,7 +201,7 @@ function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n*(mod
 function agenda(){
   const w=mode==="week",d=new Date(day+"T12:00:00"),a=wk0(),b=new Date(a);b.setDate(a.getDate()+6);
   const L=x=>x.toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
-  $("#view").innerHTML=`${me.role==="admin"?'<div style="margin:0 0 18px"><a class="btn ghost sm" href="gestao-pro.html">↗ Dashboard PRO</a></div>':""}<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="act" style="margin-bottom:16px"><button class="btn" id="book-new">+ Novo agendamento</button></div><div id="booking"></div><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  $("#view").innerHTML=`<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="act" style="margin-bottom:16px"><button class="btn" id="book-new">+ Novo agendamento</button></div><div id="booking"></div><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
   document.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{mode=x.dataset.m;agenda()});
   $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
   if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
@@ -390,7 +395,7 @@ async function fin(){
 
 /* ---------- gestão: serviços, preços e horários (dono) ---------- */
 async function gestao(){
-  $("#view").innerHTML=`<div style="margin:0 0 18px"><a class="btn ghost sm" href="gestao-pro.html">↗ Dashboard PRO</a></div><h2>Gestão</h2><div class="seg" role="group" aria-label="Seção"><button data-g="svc" aria-pressed="${gtab==="svc"}">Serviços e preços</button><button data-g="hrs" aria-pressed="${gtab==="hrs"}">Horários</button></div><div id="gv">Carregando…</div>`;
+  $("#view").innerHTML=`<h2>Serviços e horários</h2><div class="seg" role="group" aria-label="Seção"><button data-g="svc" aria-pressed="${gtab==="svc"}">Serviços e preços</button><button data-g="hrs" aria-pressed="${gtab==="hrs"}">Horários</button></div><div id="gv">Carregando…</div>`;
   document.querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{gtab=x.dataset.g;gestao()});
   try{if(gtab==="svc")await gSvc();else await gHrs()}catch(e){$("#gv").textContent="Não foi possível carregar."}
 }
@@ -400,8 +405,8 @@ async function gSvc(){
   $("#gv").innerHTML=`<p class="mut">Serviços desativados somem do site, mas o histórico continua guardado.</p><h3>Novo serviço</h3>${svcForm({})}<h3>Serviços cadastrados</h3>${r.map(s=>`<div class="${s.active?"":"off"}">${svcForm(s)}</div>`).join("")}`;
   document.querySelectorAll(".sf").forEach(f=>{const id=f.dataset.id,s=r.find(x=>x.id===id),k=n=>f.querySelector(`[data-k=${n}]`);
     f.onsubmit=async e=>{e.preventDefault();const body={name:k("nm").value.trim(),price:+k("pr").value,duration_min:+k("du").value,price_from:k("pf").checked,price_on_request:k("po").checked};
-      try{if(id)await db("services?id=eq."+id,{method:"PATCH",body:JSON.stringify(body)});else await db("services",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(body)});toast("Serviço salvo.");gestao()}catch(x){toast("Não foi possível salvar.")}};
-    const t=f.querySelector("[data-t]");if(t)t.onclick=async()=>{try{await db("services?id=eq."+id,{method:"PATCH",body:JSON.stringify({active:!s.active})});toast(s.active?"Serviço desativado.":"Serviço ativado.");gestao()}catch(x){toast("Não foi possível alterar.")}};
+      try{if(id)await db("services?id=eq."+id,{method:"PATCH",body:JSON.stringify(body)});else await db("services",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify(body)});services=await db("services?select=id,name,price,price_from,price_on_request&active=eq.true&order=name");toast("Serviço salvo.");gestao()}catch(x){toast("Não foi possível salvar.")}};
+    const t=f.querySelector("[data-t]");if(t)t.onclick=async()=>{try{await db("services?id=eq."+id,{method:"PATCH",body:JSON.stringify({active:!s.active})});services=await db("services?select=id,name,price,price_from,price_on_request&active=eq.true&order=name");toast(s.active?"Serviço desativado.":"Serviço ativado.");gestao()}catch(x){toast("Não foi possível alterar.")}};
   });
 }
 const DN=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];

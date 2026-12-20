@@ -7,6 +7,6 @@ test('entrada pública e links internos não formam ciclo',()=>{
  const legacy=read('painel.html'),pro=read('gestao-pro.html'),dash=read('pro-dashboard.js');
  assert.match(legacy,/src="pro-entry.js"/);assert.match(legacy,/const p=await db\(`profiles[\s\S]*?WCB_ENTRY\.destination\(me\.role,location\.search\)/);
  assert.match(pro,/class="primary">Entrar no Gestão PRO/);
- assert.match(pro,/href="painel.html\?modo=equipe"><span class="nav-icon">/);
- assert.ok(!dash.includes('href="painel.html"'));assert.match(legacy,/href="gestao-pro.html">↗ Dashboard PRO/);
+ assert.match(pro,/id="pro-nav"/);assert.match(pro,/src="pro-nav.js"/);
+ assert.ok(!dash.includes('href="painel.html"'));assert.match(legacy,/WCB_NAV.navHtml\(me.role,"team",tab\)/);
 });

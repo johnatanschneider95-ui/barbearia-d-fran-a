@@ -1,0 +1,116 @@
+/* Shared visual language with Gestão PRO; scoped to authenticated operational screens.
+   The existing login, confirmation, booking and WhatsApp flow are not restyled. */
+body.team-pro{--gold:#d6ab69;--line:#32383a;--mut:#9da5a6;--panel:#1b1f20;--sans:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--serif:var(--sans);color-scheme:dark;color:#f0eeea;background:radial-gradient(ellipse at 12% 6%,#25302c 0,transparent 32%),#111414;background-attachment:fixed;font:15px/1.45 var(--sans)}
+body.team-pro #app.team-app{display:grid;grid-template-columns:222px minmax(0,1fr);grid-template-rows:auto;min-height:100dvh}
+.team-pro .team-sidebar{grid-column:1;position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;background:#121617;border-right:1px solid #303536;padding:25px 14px;gap:19px;z-index:9}
+.team-pro .team-brand{display:flex;align-items:center;gap:12px;padding:4px 6px 15px;text-decoration:none;color:#f4eee4}
+.team-pro .team-brand img{width:43px;height:43px;border-radius:13px;object-fit:contain;background:#1e2524;border:1px solid #373b38}
+.team-pro .team-brand strong{display:block;font:700 22px/1.1 Georgia,serif;letter-spacing:-.6px}
+.team-pro .team-brand span{display:block;margin-top:4px;font-size:9px;letter-spacing:2.2px;color:#e4bd82}
+.team-pro .nav-caption{font-size:10px;font-weight:700;letter-spacing:1.4px;color:#878f8f;margin:19px 10px 8px}
+.team-pro .team-sidebar nav button,.team-pro .team-sidebar nav a{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;text-align:left;text-decoration:none;color:#bac1bf;font:550 13px/1.25 var(--sans);border:1px solid transparent;border-radius:7px;background:transparent;padding:9px 11px;margin:3px 0;cursor:pointer}
+.team-pro .team-sidebar nav [aria-current=page]{background:#302b24;border-color:#5d4931;color:#f2d8ab;box-shadow:inset 3px 0 #d4a86b}
+.team-pro .team-sidebar nav button:hover,.team-pro .team-sidebar nav a:hover{background:#252b2b;color:#fff}
+.team-pro .nav-icon{font-size:18px;color:#aeb9b4;width:20px;text-align:center;flex:none;font-weight:600}
+.team-pro .team-sidebar nav [aria-current=page] .nav-icon{color:#e4bd82}
+.team-pro .team-sidebar-foot{margin-top:auto;border-top:1px solid #303536;padding:14px 9px}
+.team-pro .team-sidebar-foot small{display:block;color:var(--mut);font-size:12px;margin-bottom:8px}
+.team-pro .team-sidebar-foot a{font-size:13px;color:#e4bd82;text-decoration:none}
+.team-pro .team-workspace{grid-column:2;min-width:0}
+.team-pro .team-topbar{position:sticky;top:0;z-index:7;display:flex;align-items:center;justify-content:space-between;gap:13px;min-height:69px;padding:0 26px;background:#151919;border-bottom:1px solid #2c3132}
+.team-pro .team-top-title{min-width:0;flex:1}
+.team-pro .team-top-title b{display:block;font-size:14px;color:#e7e8e4}
+.team-pro .team-top-title small{display:block;color:var(--mut);font-size:11px;margin-top:2px;text-transform:capitalize}
+.team-pro .team-account{display:flex;align-items:center;gap:10px;min-width:0}
+.team-pro .team-account-name strong,.team-pro .team-account-name small{display:block;font-size:12px;white-space:nowrap}
+.team-pro .team-account-name small{font-size:11px;color:#a2aaa8}
+.team-pro .team-initial,.team-pro .team-account-avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none;background:#293b33;color:#b9dec9;border:1px solid #466357;font-weight:750}
+.team-pro .team-icon{display:none;border:1px solid #394140;border-radius:9px;background:#1d2323;color:#e4e5dd;width:36px;height:36px;padding:8px;flex:none;cursor:pointer}
+.team-pro .team-icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.team-pro .team-backdrop{display:none}
+.team-pro main.team-screen{display:block;grid-column:auto;grid-row:auto;width:100%;min-width:0;max-width:1720px;margin:0 auto;padding:26px}
+.team-pro main.team-screen>*{max-width:none}
+.team-pro main.team-screen h2{margin:0 0 22px;color:#f0eeea;font:700 32px/1.18 var(--sans);letter-spacing:-1.05px;text-transform:none}
+.team-pro main.team-screen h2 small{font:400 14px/1.5 var(--sans);letter-spacing:0;margin-top:7px;color:var(--mut);text-transform:none}
+.team-pro main.team-screen h3{color:#f0eeea;font:650 18px/1.45 var(--sans);margin:24px 0 12px}
+.team-pro .mut{color:var(--mut)}
+.team-pro .card,.team-pro .stat,.team-pro .sum2>div,.team-pro .bb,.team-pro .fr,.team-pro .next{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:none;animation:none}
+.team-pro .card{padding:20px;margin:0 0 14px}
+.team-pro .card.s-confirmed,.team-pro .card.s-pending{border-left:3px solid #d6ab69}
+.team-pro .card.s-completed{border-left:3px solid #81c6a8}
+.team-pro .card.s-cancelled,.team-pro .card.s-no_show{border-left:3px solid #ff9d99}
+.team-pro .card .h{gap:12px;flex-wrap:wrap}
+.team-pro .card .h h3{margin:0 0 10px}
+.team-pro .btn{min-height:43px;padding:11px 16px;background:#d6ab69;color:#201b14;font:650 14px/1.25 var(--sans);border:1px solid transparent;border-radius:9px;box-shadow:none;text-decoration:none;white-space:normal}
+.team-pro .btn.sm{min-height:34px;padding:7px 13px;font-size:13px}
+.team-pro .btn:hover:not(:disabled){background:#efc58a;box-shadow:none;transform:none}
+.team-pro .btn.ghost{background:#222829;border-color:#414747;color:#e3e8e5}
+.team-pro .btn.ghost:hover:not(:disabled){background:#2d3434}
+.team-pro .al[aria-pressed=true]{color:#b0dec4;border-color:#466357}
+.team-pro input,.team-pro select,.team-pro textarea{background:#151a1b;color:#f0eeeb;border:1px solid #414949;border-radius:8px;padding:11px;font:15px/1.4 var(--sans);min-height:43px;max-width:100%}
+.team-pro input[type=checkbox]{min-height:18px;padding:0;accent-color:#d6ab69}
+.team-pro label{font-size:13px;font-weight:600;color:var(--mut)}
+.team-pro .ckl2{font-weight:500}
+.team-pro .seg{border:1px solid #414949;border-radius:10px;padding:3px;background:#171c1c;gap:3px;max-width:100%;flex-wrap:wrap}
+.team-pro .seg button{font:550 13px var(--sans);padding:8px 13px;border-radius:7px;color:var(--mut);min-height:35px}
+.team-pro .seg button[aria-pressed=true]{color:#f2d8ab;background:#302b24;box-shadow:inset 0 0 0 1px #5d4931}
+.team-pro .sum2{gap:12px;margin:0 0 18px}
+.team-pro .sum2>div{text-align:left;padding:18px}
+.team-pro .sum2>div:first-child{background:linear-gradient(145deg,#332b22,#1b1f20);border-color:#58442d}
+.team-pro .sum2>div:nth-child(2){background:linear-gradient(145deg,#20382f,#1b1f20);border-color:#3e5d4c}
+.team-pro .sum2>div:nth-child(3){background:linear-gradient(145deg,#273440,#1b1f20);border-color:#384e62}
+.team-pro .sum2 b{color:#f0eeea;font:700 30px/1.2 var(--sans);letter-spacing:-.6px;margin-bottom:6px}
+.team-pro .sum2 span{font-size:12px;color:#b4bcb7}
+.team-pro .stats{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px}
+.team-pro .stat{padding:20px}
+.team-pro .stat b{font:700 30px/1.2 var(--sans);color:#f0eeea;letter-spacing:-.6px;margin:10px 0}
+.team-pro .chips{padding:2px 0;margin-bottom:18px}
+.team-pro .chip2{border-radius:8px;border-color:#414747;font-size:13px}
+.team-pro .chip2[aria-pressed=true]{background:#302b24;color:#f2d8ab;border-color:#5d4931}
+.team-pro .badge{background:#262c2c;border:0;color:#c1c9c5;font-weight:650}
+.team-pro .badge.confirmed,.team-pro .badge.pending{background:#49391f;color:#f5cd90}
+.team-pro .badge.completed{background:#263b31;color:#b0dec4}
+.team-pro .badge.cancelled,.team-pro .badge.no_show{background:#422727;color:#ffada7}
+.team-pro .next{border-color:#5d4931;color:#e4bd82}
+.team-pro .av{border:1px solid #4b5651}
+.team-pro #view a:not(.btn){color:#e4bd82}
+.team-pro #toast{z-index:12;bottom:24px;background:#2a4539;color:#f6fff8;border:1px solid #527a64;border-radius:10px;box-shadow:0 8px 30px #0004}
+.team-pro #booking,.team-pro #list{scroll-margin-top:90px}
+.team-pro #booking .card{max-width:860px}
+.team-pro #booking form{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;align-items:start}
+.team-pro #booking form label{margin:0 0 4px;min-width:0}
+.team-pro #booking form p{grid-column:1/-1;margin:0 0 8px}
+.team-pro #booking form button{align-self:end}
+.team-pro #view>form.card{max-width:860px}
+.team-pro #gv .sf,.team-pro #gv .hf{max-width:860px}
+.team-pro #view>h2+.act{margin-top:0}
+@media(max-width:1050px){.team-pro .team-topbar{padding:0 20px}.team-pro main.team-screen{padding:24px}}
+@media(max-width:900px){
+ body.team-pro #app.team-app{display:block;min-height:100dvh}
+ .team-pro .team-sidebar{position:fixed;inset:0 auto 0 0;width:min(270px,90vw);height:100dvh;transform:translateX(-105%);transition:transform .2s;z-index:11}
+ .team-pro .team-sidebar.open{transform:translateX(0)}
+ .team-pro .team-backdrop:not([hidden]){display:block;position:fixed;inset:0;background:#0009;z-index:10;border:0;cursor:pointer}
+ .team-pro .team-icon{display:grid;place-items:center}
+ .team-pro .team-topbar{padding:10px 14px;min-height:68px;gap:9px}
+ .team-pro .team-account{gap:6px}.team-pro .team-account-name,.team-pro .team-initial,.team-pro .team-account-avatar{display:none}
+ .team-pro .team-top-title b{font-size:13px}.team-pro .team-top-title small{font-size:10px}
+ .team-pro main.team-screen{padding:20px 14px 32px}
+ .team-pro main.team-screen h2{font-size:27px;margin-bottom:18px}
+ .team-pro .sum2{gap:8px}.team-pro .sum2>div{padding:12px}.team-pro .sum2 b{font-size:25px}
+ .team-pro .card{padding:15px}
+ .team-pro .btn.sm{padding:7px 10px}
+ .team-pro #toast{bottom:16px}
+}
+@media(max-width:550px){
+ .team-pro #booking form{grid-template-columns:minmax(0,1fr)}
+ .team-pro #booking form p{grid-column:auto}
+ .team-pro .team-top-title small{display:none}
+ .team-pro .team-account .btn{font-size:11px;padding:6px 8px;white-space:nowrap}
+ .team-pro .team-top-title b{font-size:12px}
+ .team-pro .stats{grid-template-columns:minmax(0,1fr)}
+ .team-pro .bar{flex-wrap:wrap}.team-pro .bar input{min-width:105px}
+ .team-pro .two{grid-template-columns:minmax(0,1fr)}
+ .team-pro .act .btn{max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){.team-pro *{transition:none!important}}
+@media(max-width:550px){.team-pro input,.team-pro select,.team-pro textarea{font-size:16px}}
