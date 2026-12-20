@@ -13,7 +13,7 @@ begin
  select id into admin_id from public.profiles where role::text='admin' limit 1;
  select id into staff_id from public.profiles where role::text='barber' limit 1;
  select id,profile_id,name into barber,original_profile,original_name from public.barbers where active order by id limit 1;
- select s.id,round(s.price*100)::bigint into svc,sale_cents from public.services s join public.wcb_commission_rules r on r.scope='service' and r.item_ref=s.id::text and r.active where s.active and s.price>0 and not coalesce(s.price_on_request,false) and not coalesce(s.price_from,false) order by s.id limit 1;
+ select s.id,round(s.price*100)::bigint into svc,sale_cents from public.services s join public.wcb_commission_rules cr on cr.scope='service' and cr.item_ref=s.id::text and cr.active where s.active and s.price>0 and not coalesce(s.price_on_request,false) and not coalesce(s.price_from,false) order by s.id limit 1;
  if admin_id is null or staff_id is null or barber is null or svc is null then raise exception 'precondicao_invalida';end if;
  perform set_config('request.jwt.claim.sub',admin_id::text,true);
  if (select count(*) from public.wcb_professionals_list())<>2 then raise exception 'auditoria_equipe';end if;

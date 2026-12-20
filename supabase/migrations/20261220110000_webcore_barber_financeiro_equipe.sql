@@ -207,5 +207,46 @@ do $$ declare f text;begin
  execute 'grant execute on function public.'||f||' to authenticated';
  end loop;
 end $$;
+-- Qualify the service price column so it cannot conflict with the PL/pgSQL price variable.
+create or replace function public.wcb_add_command_item(p_id uuid,p_command uuid,p_kind text,p_item uuid,p_barber uuid,p_quantity integer,p_discount_cents bigint default 0)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare c record; x record; r record; nm text; price bigint; prod_pct numeric; m text; pp numeric; fc bigint; src text;
+begin
+ if not public.wcb_is_admin() then raise exception 'sem_permissao'; end if;
+ if p_id is null or p_item is null or p_kind is null or p_kind not in ('service','product') or p_quantity is null or p_quantity not between 1 and 1000 or p_discount_cents is null or p_discount_cents<0 then raise exception 'dados_invalidos'; end if;
+ select * into c from public.wcb_commands where id=p_command for update;
+ if not found then raise exception 'comanda_invalida'; end if;
+ if exists(select 1 from public.wcb_command_items where id=p_id and command_id=p_command) then return p_id; end if;
+ if c.status<>'open' then raise exception 'comanda_nao_aberta'; end if;
+ if p_barber is null or not exists(select 1 from public.barbers where id=p_barber and active) then raise exception 'dados_invalidos'; end if;
+ if p_kind='service' then
+ select s.name,s.price,s.price_on_request,s.price_from into x from public.services s where s.id=p_item and s.active;
+ if not found or x.price is null or x.price<0 or coalesce(x.price_on_request,false) or coalesce(x.price_from,false) then raise exception 'preco_a_confirmar'; end if;
+ nm:=x.name;price:=round(x.price*100)::bigint;
+ else
+ select name,price_cents,commission_pct,on_hand,kind into x from public.wcb_products where id=p_item and active;
+ if not found or x.kind<>'sale' then raise exception 'produto_invalido'; end if;
+ if x.on_hand is null then raise exception 'estoque_requer_contagem'; end if;
+ if x.on_hand<p_quantity then raise exception 'estoque_insuficiente'; end if;
+ nm:=x.name;price:=x.price_cents;prod_pct:=x.commission_pct;
+ end if;
+ if price>1000000000 or p_discount_cents>price*p_quantity then raise exception 'dados_invalidos'; end if;
+ -- Explicit item rules override general rules. Within each scope, professional
+ -- overrides global; the most recent effective rule wins. Item snapshot is kept.
+ select mode,percentage,fixed_cents,id into r from public.wcb_commission_rules
+ where active and effective_from<=(now() at time zone 'America/Sao_Paulo')::date
+ and (barber_ref=p_barber::text or barber_ref is null)
+ and ((scope=p_kind and item_ref=p_item::text) or scope='general')
+ order by (scope=p_kind) desc, (barber_ref is not null) desc, effective_from desc, id limit 1;
+ if found then m:=r.mode;pp:=r.percentage;fc:=r.fixed_cents;src:='rule:'||r.id::text;
+ elsif p_kind='product' and prod_pct is not null then m:='pct';pp:=prod_pct;src:='product_default';
+ elsif p_kind='service' then
+ select pct into pp from public.barber_commission where barber_id=p_barber;
+ if found and pp between 0 and 100 then m:='pct';src:='legacy_barber_default'; else pp:=null; end if;
+ end if;
+ insert into public.wcb_command_items(id,command_id,kind,item_id,label,barber_id,quantity,unit_price_cents,discount_cents,commission_mode,commission_pct,commission_fixed_cents,commission_source,created_by)
+ values(p_id,p_command,p_kind,p_item,nm,p_barber,p_quantity,price,p_discount_cents,m,pp,fc,src,auth.uid()); return p_id;
+end $$;
+
 notify pgrst,'reload schema';
 commit;
