@@ -86,12 +86,12 @@ const DASHBOARD=(()=>{
  function metric(label,value,note,color,symbol){
   return '<article class="dash-metric '+color+'">'+icon(symbol)+'<div class="dash-metric-label">'+esc(label)+'</div><strong>'+esc(value)+'</strong><div class="dash-metric-note">'+esc(note)+'</div></article>';
  }
- function metrics(rows){
+ function metrics(rows,report){
   const s=rows?summarize(rows):null;
   return '<div class="dash-kpis">'+metric('Agendamentos',fmtCount(s?.appointments),s?fmtCount(s.open)+' em aberto · '+fmtCount(s.cancelled)+' cancelados/faltas':'Dados não disponíveis','bronze','▤')+
    metric('Atendimentos concluídos',fmtCount(s?.completed),'Agendamentos finalizados no mês','green','✓')+
    metric('Clientes atendidos',fmtCount(s?.clients),s?.missingClients?fmtCount(s.missingClients)+' sem cliente identificado':'Clientes únicos nos concluídos','blue','♙')+
-   metric('Pagamentos registrados',money(s&&s.paymentRecords?s.paid:(s&&s.completed===0?0:null)),s?(s.missingPaymentAmounts?'Valores informados · registros incompletos':s.paymentRecords?fmtCount(s.paymentRecords)+' registros em atendimentos concluídos':'Sem pagamentos registrados'):'Dados não disponíveis','gold','R$')+'</div>';
+   metric('Faturamento PRO',report?.live?.available?money(report.live.commands?.revenue_cents):'—','Comandas finalizadas no mês','gold','R$')+'</div>';
  }
  function calendar(day,rows){
   const start=monthStart(day),end=monthPlus(day,1),first=(civil(start).getUTCDay()+6)%7,nd=Number(dayPlus(end,-1).slice(8,10)),counts={};
@@ -130,12 +130,12 @@ const DASHBOARD=(()=>{
   return heading+'<div class="dash-chart-total"><b>'+fmtCount(all.appointments)+'</b><span>agendamentos ativos ou concluídos</span></div><div class="dash-chart-legend"><span><i class="done"></i> Concluídos</span><span><i class="pending"></i> Em aberto</span></div>'+
    '<div class="dash-bars" role="list" aria-label="Agendamentos por período">'+w.map(q=>'<div class="dash-bar-group" role="listitem" aria-label="'+esc(shortDay(q.start)+' a '+shortDay(q.end)+': '+q.completed+' concluídos, '+q.open+' em aberto')+'"><div class="dash-bar-track"><div class="dash-bar-stack" title="'+esc(q.completed+' concluídos · '+q.open+' em aberto')+'" style="height:'+pctHeight(q.completed+q.open,max)+'%"><div class="dash-bar-done" style="flex:'+q.completed+'"></div><div class="dash-bar-open" style="flex:'+q.open+'"></div></div><b class="dash-bar-number">'+(q.completed+q.open)+'</b></div><span>'+Number(q.start.slice(8,10))+'–'+Number(q.end.slice(8,10))+'</span></div>').join('')+'</div>';
  }
- function chartPayments(rows,day){
-  const heading=head('Pagamentos do mês','Nos atendimentos concluídos, por data da agenda');
-  if(!rows)return heading+unavailable('Não foi possível consultar os pagamentos.');
-  const s=summarize(rows),w=weeks(rows,day),max=Math.max(1,...w.map(q=>Math.abs(q.paid)));
-  if(!s.paymentRecords)return heading+emptyPanel('Sem pagamentos informados','Nenhum valor registrado nos atendimentos concluídos deste mês.');
-  return heading+'<div class="dash-chart-total"><b>'+esc(money(s.paid))+'</b><span>valor registrado nos atendimentos</span></div><div class="dash-pay-bars" role="list" aria-label="Valores registrados por período">'+w.map(q=>'<div class="dash-pay-row" role="listitem"><span>'+Number(q.start.slice(8,10))+'–'+Number(q.end.slice(8,10))+'</span><div class="dash-pay-track" aria-hidden="true"><i class="'+(q.paid<0?'negative':'')+'" style="width:'+pctHeight(Math.abs(q.paid),max)+'%"></i></div><b>'+esc(q.paymentRecords?money(q.paid):'—')+'</b></div>').join('')+'</div><p class="dash-chart-note">Não inclui o histórico do AppBarber ou valores sem registro.</p>';
+ function chartPayments(report,day){
+  const heading=head('Pagamentos do mês','Por forma de pagamento · Gestão PRO'),live=report?.live;
+  if(!live?.available)return heading+unavailable('Não foi possível consultar os pagamentos.');
+  const values=live.payments||[],max=Math.max(1,...values.map(x=>Number(x.cents))),labels={cash:'Dinheiro',pix:'Pix',credit_card:'Crédito',debit_card:'Débito',transfer:'Transferência',other:'Outro'};
+  if(!values.length)return heading+emptyPanel('Sem pagamentos informados','Nenhuma comanda paga neste mês.');
+  return heading+'<div class="dash-chart-total"><b>'+esc(money(live.commands?.revenue_cents))+'</b><span>faturamento das comandas</span></div><div class="dash-pay-bars" role="list">'+values.map(q=>'<div class="dash-pay-row" role="listitem"><span>'+esc(labels[q.method]||q.method)+'</span><div class="dash-pay-track"><i style="width:'+pctHeight(Number(q.cents),max)+'%"></i></div><b>'+esc(money(q.cents))+'</b></div>').join('')+'</div><p class="dash-chart-note">Histórico anterior à Gestão PRO não incluído.</p>';
  }
  function upcoming(rows,lookup){
   if(!rows)return unavailable('Não foi possível carregar os próximos atendimentos.');
@@ -160,8 +160,8 @@ const DASHBOARD=(()=>{
   const {day,monthRows,dayRows,staffRows,nextRows,history}=data,lookup=[];
   const screen=$('#screen');
   screen.innerHTML='<div class="dash-screen"><div class="dash-page-head"><div><h1>Dashboard</h1><p>Visão geral da Barbearia D’França · '+esc(monthLabel(day))+'</p></div><div class="dash-head-actions"><label class="dash-date-field">Data de referência<input id="dash-date-input" type="date" min="2020-01-01" max="2099-12-31" value="'+esc(day)+'"></label><a href="painel.html?modo=equipe" class="dash-primary">Abrir agenda ↗</a></div></div>'+
-   '<div class="dash-section-label"><span>Painel atual · '+esc(monthLabel(day))+'</span><span>Indicadores por data de agendamento</span></div>'+metrics(monthRows)+
-   '<div class="dash-body"><div class="dash-main"><div class="dash-center"><section class="dash-panel dash-schedule">'+schedule(day,dayRows,staffRows,lookup)+'</section><div class="dash-charts"><section class="dash-panel dash-chart">'+chartVisits(monthRows,day)+'</section><section class="dash-panel dash-chart">'+chartPayments(monthRows,day)+'</section></div></div><section class="dash-panel dash-history">'+historyCard(history,day)+'</section></div>'+
+   '<div class="dash-section-label"><span>Painel atual · '+esc(monthLabel(day))+'</span><span>Agenda e faturamento PRO</span></div>'+metrics(monthRows,history)+
+   '<div class="dash-body"><div class="dash-main"><div class="dash-center"><section class="dash-panel dash-schedule">'+schedule(day,dayRows,staffRows,lookup)+'</section><div class="dash-charts"><section class="dash-panel dash-chart">'+chartVisits(monthRows,day)+'</section><section class="dash-panel dash-chart">'+chartPayments(history,day)+'</section></div></div><section class="dash-panel dash-history">'+historyCard(history,day)+'</section></div>'+
    '<aside class="dash-panel dash-right"><div class="dash-panel-head"><div><h2>Calendário</h2><p>Selecione um dia da agenda</p></div></div>'+calendar(day,monthRows)+'<div class="dash-divider"></div>'+head('Próximos atendimentos','A partir de agora · próximos 7 dias')+upcoming(nextRows,lookup)+'<a class="dash-all-link" href="painel.html?modo=equipe">Ver agenda completa <span>↗</span></a></aside></div></div>';
   const setDay=d=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&d>='2020-01-01'&&d<='2099-12-31'){selectedDay=d;show()}};
   $('#dash-prev-month').onclick=()=>setDay(monthPlus(day,-1));$('#dash-next-month').onclick=()=>setDay(monthPlus(day,1));

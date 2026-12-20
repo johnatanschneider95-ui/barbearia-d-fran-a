@@ -61,7 +61,7 @@ async function boot(){
   const p=await db('profiles?select=role,full_name&id=eq.'+encodeURIComponent(sess.uid));
   if(!p?.length||p[0].role!=='admin'){gate('Este módulo está disponível somente para o gestor autorizado. Os barbeiros continuam no painel da equipe.');return}
   profile=p[0];$('#who').textContent=profile.full_name||'Gestor';$('#initial').textContent=(profile.full_name||'G')[0].toUpperCase();$('#today').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Sao_Paulo'});
-  $('#gate').hidden=true;$('#app').hidden=false;await render();
+  $('#gate').hidden=true;$('#app').hidden=false;const q=new URLSearchParams(location.search),cmd=q.get('comanda');if(cmd&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(cmd)){OPS.openFocus(cmd);return}if(q.get('view')==='reports'){go('reports');return}await render();
  }catch(e){gate('Não foi possível validar a sessão. Entre novamente pelo painel atual.')}
 }
 async function loadLegacy(){

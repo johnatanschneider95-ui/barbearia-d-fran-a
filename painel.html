@@ -125,7 +125,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const brl=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hm=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:TZ});
 const MET={dinheiro:"Dinheiro",pix:"Pix",debito:"Débito",credito:"Crédito"},ST={pending:"Pendente",confirmed:"Confirmado",completed:"Concluído",cancelled:"Cancelado",no_show:"Faltou"};
-const ERR={horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário. Escolha outro barbeiro ou aguarde.",sem_permissao:"Você não tem permissão para isso.",status_invalido:"Esse agendamento não pode mais ser concluído.",dados_invalidos:"Confira os valores informados.",servico_invalido:"Serviço indisponível.",barbeiro_invalido:"Barbeiro indisponível.","Invalid login credentials":"E-mail ou senha incorretos."};
+const ERR={preco_a_confirmar:"Informe o valor acordado com o cliente.",cliente_conflitante:"Confira o nome e telefone com o administrador.",agendamento_com_comanda:"Este atendimento já está no caixa.",pagamento_via_comanda:"Conclua o pagamento na Gestão PRO.",horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário. Escolha outro barbeiro ou aguarde.",sem_permissao:"Você não tem permissão para isso.",status_invalido:"Esse agendamento não pode mais ser concluído.",dados_invalidos:"Confira os valores informados.",servico_invalido:"Serviço indisponível.",barbeiro_invalido:"Barbeiro indisponível.","Invalid login credentials":"E-mail ou senha incorretos."};
 const err=e=>ERR[e.message]||"Algo deu errado. Tente novamente.";
 const toast=t=>{$("#toast").textContent=t;setTimeout(()=>{$("#toast").textContent=""},4500)};
 const LOCAL={eduardo:"img/dudu.webp",dudu:"img/dudu.webp",paulo:"img/paulo.webp"};
@@ -143,7 +143,7 @@ const rpc=(fn,b)=>db("rpc/"+fn,{method:"POST",body:JSON.stringify(b)});
 function logout(m){clearInterval(aTimer);aTimer=null;clearInterval(clk);if(sess){fetch(CFG.URL+"/auth/v1/logout",{method:"POST",headers:{apikey:CFG.KEY,Authorization:"Bearer "+sess.at}}).catch(()=>{})}
   sess=null;try{localStorage.removeItem(SK)}catch(e){}loginView(m)}
 
-const IC={agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',novo:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',res:'<path d="M5 20V11M12 20V4M19 20v-6"/>',folga:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',gestao:'<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',clk:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const IC={comandas:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',novo:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/>',res:'<path d="M5 20V11M12 20V4M19 20v-6"/>',folga:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',gestao:'<path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/>',conta:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',clk:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
 const CROWN='<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 let clk=null;
 const known=()=>{try{return JSON.parse(localStorage.getItem("dfranca_known"))||{}}catch(e){return {}}};
@@ -168,13 +168,13 @@ async function start(){
     const p=await db(`profiles?select=role,full_name&id=eq.${sess.uid}`);if(!p.length)throw new Error("sem_permissao");me=p[0];
     const next=typeof WCB_ENTRY!=="undefined"?WCB_ENTRY.destination(me.role,location.search):null;
     if(next){remember();location.replace(next);return;}
-    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price&active=eq.true&order=name")]);
+    [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price,price_from,price_on_request&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
     shell();remember();
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
 function shell(){
-  const adm=me.role==="admin",T=[["agenda","Agenda"],["novo","Atender"],["res","Resultados"],["folga","Folgas"],...(adm?[["gestao","Gestão"]]:[]),["conta","Conta"]];
+  const adm=me.role==="admin",T=[["agenda","Agenda"],["novo","Atender"],["comandas","Comandas"],["res","Resultados"],["folga","Folgas"],...(adm?[["gestao","Gestão"]]:[]),["conta","Conta"]];
   const dtx=()=>{const n=new Date();$("#dtx").textContent=n.toLocaleDateString("pt-BR",{timeZone:TZ,day:"numeric",month:"long",year:"numeric"});$("#tmx").textContent=n.toLocaleTimeString("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"})};
   $("#app").className="";$("#app").innerHTML=`<nav class="tabs" role="tablist"><div class="sb-logo"><img src="img/logo.webp" alt="D'França Barbearia"></div>${T.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k===tab}">${svg(IC[k])}<span>${l}</span></button>`).join("")}<div class="sb-foot">${svg(CROWN)}<span>Qualidade e estilo em cada detalhe.</span></div></nav><header class="top">${adm?'<img class="av lg2" src="img/logo.webp" alt="D\'França Barbearia">':av(me.barber,"av lg2")}<div class="who"><b>Olá, ${esc(adm?me.full_name:me.full_name.split(" ")[0])}</b><span>${adm?"Administrador · vê todos os barbeiros":"Barbeiro · vê só os seus atendimentos"}</span></div><div class="dtp">${svg(IC.cal)}<span id="dtx"></span><i></i>${svg(IC.clk)}<span id="tmx"></span></div><button class="btn ghost sm al" id="al" aria-pressed="${alertOn}">Avisos ${alertOn?"ligados":"desligados"}</button><button class="btn ghost sm" id="out">Sair</button></header><main id="view"></main>`;
   dtx();clearInterval(clk);clk=setInterval(dtx,30000);
@@ -185,7 +185,7 @@ function shell(){
   document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-selected",x===b));view()});
   view();
 }
-const view=()=>({agenda,novo,res,folga,gestao,conta}[tab])();
+const view=()=>({agenda,novo,comandas:teamCommands,res,folga,gestao,conta}[tab])();
 
 let flt="all",mode="next";
 const isoToday=()=>new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
@@ -203,13 +203,13 @@ function agenda(){
 }
 async function load(){
   const a=mode==="next"?new Date(Date.now()-36e5):mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="next"?30:mode==="week"?7:1));
-  try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`)}
-  catch(e){$("#list").textContent="Não foi possível carregar a agenda.";return}
+  try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name,price_from,price_on_request),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`);const linked=[];for(let i=0;i<rows.length;i+=500)linked.push(...await rpc("wcb_appointment_commands",{p_ids:rows.slice(i,i+500).map(x=>x.id)}));const map=new Map(linked.map(x=>[x.appointment_id,x]));rows.forEach(x=>x.command=map.get(x.id));if(tab!=="agenda"||!$("#list"))return;}
+  catch(e){if(tab==="agenda"&&$("#list"))$("#list").textContent="Não foi possível carregar a agenda e as comandas. Tente novamente.";return}
   paint();
 }
 function paint(){
   const opn=r=>["pending","confirmed"].includes(r.status),done=rows.filter(r=>r.status==="completed");
-  $("#sum").innerHTML=`<div><b>${rows.filter(opn).length}</b><span>a atender</span></div><div><b>${done.length}</b><span>concluídos</span></div><div><b>${brl(done.reduce((a,r)=>a+Number((pay(r)||{}).amount||0),0))}</b><span>recebido</span></div>`;
+  $("#sum").innerHTML=`<div><b>${rows.filter(opn).length}</b><span>a atender</span></div><div><b>${done.length}</b><span>concluídos</span></div><div><b>${rows.filter(r=>r.command?.status==="open").length}</b><span>no caixa</span></div>`;
   $("#chips").innerHTML=[["all","Todos"],["open","A atender"],["done","Concluídos"],["x","Cancelados"]].map(([k,l])=>`<button class="chip2" aria-pressed="${flt===k}" data-f="${k}">${l}</button>`).join("");
   $("#chips").onclick=e=>{const b=e.target.closest("[data-f]");if(b){flt=b.dataset.f;paint()}};
   const ok={all:()=>true,open:opn,done:r=>r.status==="completed",x:r=>["cancelled","no_show"].includes(r.status)}[flt],L=rows.filter(ok);let h="";
@@ -225,23 +225,29 @@ async function onList(e){
   const b=e.target.closest("[data-a]");if(!b)return;const c=b.closest("[data-id]"),id=c.dataset.id,a=rows.find(x=>x.id===id);
   if(b.dataset.a==="cancel"){if(!confirm("Cancelar este agendamento?"))return;
     try{await db("appointments?id=eq."+id,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});toast("Agendamento cancelado.");load()}catch(x){toast(err(x))}return}
-  c.querySelector(".act").innerHTML=`<form class="pay"><label>Valor recebido (R$)<input type="number" step="0.01" min="0" value="${Number(a.price).toFixed(2)}" required></label><label>Forma de pagamento<select>${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><button class="btn sm">Confirmar pagamento e concluir</button></form>`;
-  const f=c.querySelector(".pay");f.onsubmit=async ev=>{ev.preventDefault();f.querySelector("button").disabled=true;
-    try{await rpc("complete_appointment",{p_id:id,p_amount:+f.querySelector("input").value,p_method:f.querySelector("select").value});toast("Atendimento concluído.");load()}catch(x){toast(err(x));f.querySelector("button").disabled=false}};
+  if(a.command){if(me.role==="admin")location.href="gestao-pro.html?comanda="+encodeURIComponent(a.command.command_id);else toast("Comanda #"+a.command.number+" enviada ao caixa.");return}
+  const submit=async(q,button)=>{button.disabled=true;try{const r=await rpc("wcb_start_appointment_command",{p_id:crypto.randomUUID(),p_appointment:id,p_quote_cents:q});toast("Comanda #"+r.number+" enviada ao caixa.");if(me.role==="admin")location.href="gestao-pro.html?comanda="+encodeURIComponent(r.id);else load()}catch(x){toast(err(x));button.disabled=false}};
+  if(a.services.price_from||a.services.price_on_request){c.querySelector(".act").innerHTML=`<form class="pay"><label>Valor combinado (R$)<input type="number" step="0.01" min="0.01" value="${a.services.price_from?Number(a.price).toFixed(2):""}" required></label><button class="btn sm">Enviar ao caixa</button></form>`;const f=c.querySelector(".pay");f.onsubmit=ev=>{ev.preventDefault();submit(Math.round(Number(f.querySelector("input").value)*100),f.querySelector("button"))}}else await submit(null,b);
 }
 function card(a){
   const p=pay(a),ph=a.clients.phone,open=["pending","confirmed"].includes(a.status),adm=me.role==="admin";
   const wa=/^\d{10,13}$/.test(ph)?`<a href="https://wa.me/${ph.length<=11?"55"+ph:ph}" target="_blank" rel="noopener">${esc(ph)}</a>`:"sem telefone";
-  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open?`<div class="act"><button class="btn sm" data-a="done">Concluir</button>${adm?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
+  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${a.command?.status==="open"?"No caixa":ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open||a.command?`<div class="act">${a.command?(adm?'<button class="btn sm" data-a="done">Ver comanda</button>':'<span class="mut">Comanda #'+esc(a.command.number)+'</span>'):'<button class="btn sm" data-a="done">Enviar ao caixa</button>'}${adm&&open&&!a.command?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
 }
 
 function novo(){
-  const adm=me.role==="admin";
-  $("#view").innerHTML=`<h2>Atendimento sem horário marcado</h2><p class="mut">Use quando o cliente chega sem agendar. O atendimento é registrado agora e já entra nos resultados.</p><form id="f" class="card">${adm?`<label>Barbeiro<select id="wb">${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Serviço<select id="ws">${services.map(s=>`<option value="${s.id}" data-p="${s.price}">${esc(s.name)} · ${brl(s.price)}</option>`).join("")}</select></label><label>Nome do cliente (opcional)<input id="wn" autocomplete="off"></label><label>Telefone (opcional)<input id="wp" type="tel" inputmode="tel" autocomplete="off"></label><label>Valor recebido (R$)<input id="wa" type="number" step="0.01" min="0" required></label><label>Forma de pagamento<select id="wm">${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label><button class="btn">Registrar atendimento</button></form>`;
-  const sp=()=>{$("#wa").value=Number($("#ws").selectedOptions[0].dataset.p).toFixed(2)};sp();$("#ws").onchange=sp;
+  const adm=me.role==="admin",request=crypto.randomUUID();
+  $("#view").innerHTML=`<h2>Atendimento sem agendamento</h2><p class="mut">Abra uma comanda para o caixa finalizar o atendimento. Informe nome e telefone juntos ou deixe ambos vazios.</p><form id="f" class="card">${adm?`<label>Barbeiro<select id="wb">${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Serviço<select id="ws">${services.map(s=>`<option value="${s.id}">${esc(s.name)} · ${s.price_on_request?"A combinar":(s.price_from?"A partir de ":"")+brl(s.price)}</option>`).join("")}</select></label><label>Nome do cliente (opcional)<input id="wn" maxlength="150" autocomplete="off"></label><label>Telefone (opcional)<input id="wp" type="tel" inputmode="tel" autocomplete="off"></label><label id="quote" hidden>Valor combinado (R$)<input id="wa" type="number" step="0.01" min="0.01"></label><button class="btn" ${services.length?"":"disabled"}>Enviar ao caixa</button></form>`;
+  const sp=()=>{const s=services.find(x=>x.id===$("#ws").value),v=!!(s?.price_from||s?.price_on_request);$("#quote").hidden=!v;$("#wa").required=v;$("#wa").value=s?.price_from?Number(s.price).toFixed(2):""};sp();$("#ws").onchange=sp;
   $("#f").onsubmit=async e=>{e.preventDefault();const b=$("#f button");b.disabled=true;
-    try{await rpc("register_walkin",{p_barber:adm?$("#wb").value:me.barber.id,p_service:$("#ws").value,p_name:$("#wn").value,p_phone:$("#wp").value,p_amount:+$("#wa").value,p_method:$("#wm").value});toast("Atendimento registrado.");novo()}
+    try{const r=await rpc("wcb_start_walkin_command",{p_id:request,p_barber:adm?$("#wb").value:me.barber.id,p_service:$("#ws").value,p_name:$("#wn").value,p_phone:$("#wp").value,p_quote_cents:$("#wa").required?Math.round(Number($("#wa").value)*100):null});toast("Comanda #"+r.number+" enviada ao caixa.");if(adm)location.href="gestao-pro.html?comanda="+encodeURIComponent(r.id);else document.querySelector('[data-t="comandas"]').click()}
     catch(x){toast(err(x));b.disabled=false}};
+}
+async function teamCommands(){
+ const V=$("#view");V.innerHTML="<h2>Comandas</h2><p>Carregando…</p>";
+ try{const list=await rpc("wcb_team_commands",{});if(tab!=="comandas")return;
+ V.innerHTML='<h2>Comandas</h2><p class="mut">Atendimentos encaminhados ao caixa. O administrador confirma o pagamento.</p>'+(list.length?list.map(c=>`<article class="card"><div class="h"><b>#${esc(c.number)} · ${esc(c.client_name)}</b><span class="badge">${({open:"No caixa",closed:"Finalizada",cancelled:"Cancelada"})[c.status]}</span></div><div class="mut">${new Date(c.opened_at).toLocaleString("pt-BR",{timeZone:TZ})} · ${brl(c.total_cents/100)}</div>${me.role==="admin"?`<a class="btn ghost sm" href="gestao-pro.html?comanda=${encodeURIComponent(c.id)}">Ver comanda</a>`:""}</article>`).join(""):'<p class="mut">Nenhuma comanda registrada.</p>')}
+ catch(e){if(tab==="comandas")V.textContent="Não foi possível carregar as comandas."}
 }
 
 const by=c=>`<h3>Por barbeiro</h3>${barbers.map(b=>{const g=p=>c.filter(x=>x.barber_id===b.id&&x.period===p).reduce((a,x)=>a+x.cuts,0);return `<div class="bb">${av(b)}<b>${esc(b.name)}</b><span><i>${g("dia")}</i>hoje</span><span><i>${g("mes")}</i>no mês</span><span><i>${g("ano")}</i>no ano</span></div>`}).join("")}`;
@@ -249,18 +255,12 @@ const topClients=cl=>{const cm={};cl.forEach(x=>{const p=x.clients.phone;if(!/^\
   const t=Object.values(cm).sort((a,b)=>b.c-a.c).slice(0,10);
   return `<h3>Clientes que mais voltam</h3>`+(t.length?t.map(e=>`<div class="bb"><b>${esc(e.n)}</b><span><i>${e.c}</i>visitas</span><span>última: ${new Date(e.l).toLocaleDateString("pt-BR",{timeZone:TZ})}</span><a href="https://wa.me/${e.p.length<=11?"55"+e.p:e.p}" target="_blank" rel="noopener">WhatsApp</a></div>`).join(""):'<p class="mut">Ainda não há atendimentos concluídos.</p>')};
 async function res(){
-  if(rtab==="fin")return fin();
-  const V=$("#view");V.innerHTML="<p>Carregando…</p>";
-  try{
-    const [c,d,m,cl]=await Promise.all([rpc("report_counts",{}),rpc("cuts_series",{p_unit:"day",p_n:14}),rpc("cuts_series",{p_unit:"month",p_n:12}),db("appointments?select=clients(name,phone),starts_at&status=eq.completed&order=starts_at.desc&limit=1000")]);
-    const nm=id=>(barbers.find(b=>b.id===id)||{}).name||"";
-    const cards=[["dia","Hoje"],["mes","Este mês"],["ano","Este ano"]].map(([k,l])=>{const r=c.filter(x=>x.period===k),n=r.reduce((a,x)=>a+x.cuts,0),v=r.reduce((a,x)=>a+Number(x.revenue||0),0);
-      return `<div class="stat"><span>${l}</span><b>${n}</b><small>atendimentos · ${brl(v)}</small>${me.role==="admin"&&r.length?`<small>${r.map(x=>esc(nm(x.barber_id))+": "+x.cuts).join(" · ")}</small>`:""}</div>`}).join("");
-    const lbD=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}),lbM=b=>new Date(b+"T12:00:00").toLocaleDateString("pt-BR",{month:"short",year:"2-digit"}).replace(".","");
-    const chart=(r,lb,t)=>{const mx=Math.max(1,...r.map(x=>x.cuts));return `<h3>${t}</h3><div class="bars">${r.map(x=>`<div class="col" title="${lb(x.bucket)}: ${x.cuts} atendimentos, ${brl(x.revenue)}"><b>${x.cuts}</b><div class="bw"><i style="height:${Math.max(3,x.cuts/mx*100)}%"></i></div><span>${lb(x.bucket)}</span></div>`).join("")}</div>`};
-    V.innerHTML=`<h2>Resultados</h2>${segR()}<p class="mut">Contam apenas atendimentos concluídos${me.role==="admin"?"":", seus"}. O valor é o que foi registrado como recebido.</p><div class="stats">${cards}</div>${me.role==="admin"?by(c):""}${chart(d,lbD,"Últimos 14 dias")}${chart(m,lbM,"Últimos 12 meses")}${topClients(cl)}`;bindR();document.querySelectorAll(".stat b").forEach(el=>{const n=+el.textContent;let i=0;const st=Math.max(1,Math.ceil(n/20)),t=setInterval(()=>{i=Math.min(n,i+st);el.textContent=i;if(i>=n)clearInterval(t)},30)});
-  }catch(e){V.textContent="Não foi possível carregar os resultados."}
+ const V=$("#view");V.innerHTML="<p>Carregando…</p>";
+ try{const t=await rpc("wcb_team_summary",{});if(tab!=="res")return;
+ V.innerHTML='<h2>Resultados</h2><p class="mut">Comandas finalizadas na Gestão PRO. Dados anteriores não são somados.</p><div class="stats">'+[["Hoje",t.today],["Este mês",t.month],["Este ano",t.year]].map(([l,n])=>`<div class="stat"><span>${l}</span><b>${esc(n)}</b><small>comandas com participação</small></div>`).join("")+`</div><h3>Comissões</h3><div class="stats"><div class="stat"><span>A receber</span><b>${brl(t.pending_cents/100)}</b></div><div class="stat"><span>Itens deste mês já acertados</span><b>${brl(t.paid_month_cents/100)}</b></div></div>${t.unconfigured?'<p class="mut">'+esc(t.unconfigured)+' itens aguardam definição de comissão.</p>':''}${me.role==="admin"?'<a class="btn" href="gestao-pro.html?view=reports">Relatórios PRO</a>':""}`
+ }catch(e){if(tab==="res")V.textContent="Não foi possível carregar os resultados."}
 }
+
 const BL={requested:"Aguardando aprovação",approved:"Aprovado",rejected:"Recusado"};
 async function folga(){
   const V=$("#view"),adm=me.role==="admin",today=isoToday();
