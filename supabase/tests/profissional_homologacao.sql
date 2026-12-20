@@ -1,0 +1,44 @@
+-- Append to migration without COMMIT, run in one transaction ending ROLLBACK.
+do $test$
+declare b record; other_b record; admin uuid; s record; cmd uuid:=gen_random_uuid(); cmd_other uuid:=gen_random_uuid(); product uuid:=gen_random_uuid(); line1 uuid:=gen_random_uuid(); line2 uuid:=gen_random_uuid(); cash uuid; amount bigint; date_local date:=(now() at time zone 'America/Sao_Paulo')::date; j jsonb; denied boolean;
+begin
+ select p.id into admin from public.profiles p where p.role='admin' limit 1;
+ select id,profile_id into b from public.barbers where active and profile_id is not null limit 1;
+ select id,profile_id into other_b from public.barbers where active and profile_id is not null and id<>b.id limit 1;
+ select id,price into s from public.services where active and price>0 and not coalesce(price_from,false) and not coalesce(price_on_request,false) order by price limit 1;
+ if admin is null or b.id is null or other_b.id is null or s.id is null then raise exception 'fixtures_missing';end if;
+ insert into public.wcb_products(id,name,kind,price_cents,commission_pct,on_hand) values(product,'TESTE ROLLBACK', 'sale', 1000,10,5);
+ perform set_config('request.jwt.claim.sub',admin::text,true);
+ perform public.wcb_open_command(cmd,null,b.id,null);
+ perform public.wcb_open_command(cmd_other,null,other_b.id,null);
+ perform public.wcb_add_command_item(gen_random_uuid(),cmd_other,'service',s.id,other_b.id,1,0);
+ perform set_config('request.jwt.claim.sub',b.profile_id::text,true);
+ if public.wcb_my_barber()<>b.id then raise exception 'wrong_staff';end if;
+ if not exists(select 1 from public.wcb_my_sale_catalog() where id=product) then raise exception 'catalog_missing';end if;
+ perform public.wcb_add_command_item(line1,cmd,'service',s.id,b.id,1,0);
+ perform public.wcb_add_command_item(line2,cmd,'product',product,b.id,2,0);
+ if public.wcb_add_command_item(line2,cmd,'product',product,b.id,2,0)<>line2 then raise exception 'retry';end if;
+ j:=public.wcb_my_command(cmd);
+ if jsonb_array_length(j->'items')<>2 then raise exception 'detail';end if;
+ denied:=false;begin perform public.wcb_my_command(cmd_other);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'other_command_visible';end if;
+ denied:=false;begin perform public.wcb_add_command_item(gen_random_uuid(),cmd_other,'service',s.id,b.id,1,0);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'other_command_writable';end if;
+ denied:=false;begin perform public.wcb_add_command_item(gen_random_uuid(),cmd,'service',s.id,other_b.id,1,0);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'other_barber';end if;
+ denied:=false;begin perform public.wcb_add_command_item(gen_random_uuid(),cmd,'service',s.id,b.id,1,100);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'discount';end if;
+ denied:=false;begin perform public.wcb_close_command(cmd,gen_random_uuid(),'[]');exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'close_allowed';end if;
+ perform set_config('request.jwt.claim.sub',admin::text,true);
+ select id into cash from public.wcb_cash_sessions where status='open';
+ if cash is null then cash:=public.wcb_open_cash(gen_random_uuid(),0);end if;
+ amount:=round(s.price*100)::bigint+2000;
+ if public.wcb_close_command(cmd,cash,jsonb_build_array(jsonb_build_object('method','pix','amount_cents',amount)))<>amount then raise exception 'close_total';end if;
+ perform public.wcb_close_command(cmd_other,cash,jsonb_build_array(jsonb_build_object('method','pix','amount_cents',round(s.price*100)::bigint)));
+ perform set_config('request.jwt.claim.sub',b.profile_id::text,true);
+ j:=public.wcb_my_commissions(date_local,date_local,0);
+ if not exists(select 1 from jsonb_array_elements(j->'rows') x where (x->>'id')::uuid in (select e.id from public.wcb_commission_events e where e.command_id=cmd and e.item_id=line2)) then raise exception 'commission_missing';end if;
+ if exists(select 1 from jsonb_array_elements(j->'rows') x join public.wcb_commission_events e on e.id=(x->>'id')::uuid where e.barber_id<>b.id) then raise exception 'commission_leak';end if;
+ if not ((j->>'products_cents')::bigint>=2000) then raise exception 'product_total';end if;
+ denied:=false;begin perform public.wcb_add_command_item(gen_random_uuid(),cmd,'service',s.id,b.id,1,0);exception when others then denied:=sqlerrm='comanda_nao_aberta';end;if not denied then raise exception 'closed_write';end if;
+ perform set_config('request.jwt.claim.sub',other_b.profile_id::text,true);
+ denied:=false;begin perform public.wcb_my_command(cmd);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'reverse_leak';end if;
+ if exists(select 1 from jsonb_array_elements(public.wcb_my_commissions(date_local,date_local,0)->'rows') x join public.wcb_commission_events e on e.id=(x->>'id')::uuid where e.barber_id<>other_b.id) then raise exception 'reverse_commission_leak';end if;
+ raise notice 'Profissional: escopo, catálogo, itens, desconto bloqueado, caixa protegido, comissão e isolamento OK (rollback)';
+end $test$;

@@ -13,7 +13,7 @@ const WCB_NAV=(()=>{
    ['reports','Relatórios','▥','pro'],['history','Histórico importado','◷','pro'],['import','Importar AppBarber','⇩','pro']]]
  ];
  const staff=[['MEU TRABALHO',[
-  ['agenda','Agenda','▤','team'],['novo','Atendimento','✂','team'],['comandas','Comandas','▤','team'],['res','Resultados','▥','team'],['folga','Folgas','◷','team'],['conta','Minha conta','♙','team']]]];
+  ['agenda','Minha agenda','▤','team'],['novo','Atendimento','✂','team'],['comandas','Minhas comandas','▤','team'],['res','Meu desempenho','▥','team'],['minhas-comissoes','Minhas comissões','%','team'],['folga','Folgas','◷','team'],['conta','Minha conta','♙','team']]]];
  const groups=role=>role==='admin'?admin:role==='barber'?staff:[];
  const items=role=>groups(role).flatMap(g=>g[1]);
  const teamTab=(role,query='')=>{const tab=new URLSearchParams(query).get('aba');return items(role).some(i=>i[0]===tab&&i[3]==='team')?tab:'agenda'};
