@@ -125,7 +125,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const brl=n=>Number(n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const hm=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:TZ});
 const MET={dinheiro:"Dinheiro",pix:"Pix",debito:"Débito",credito:"Crédito"},ST={pending:"Pendente",confirmed:"Confirmado",completed:"Concluído",cancelled:"Cancelado",no_show:"Faltou"};
-const ERR={preco_a_confirmar:"Informe o valor acordado com o cliente.",cliente_conflitante:"Confira o nome e telefone com o administrador.",agendamento_com_comanda:"Este atendimento já está no caixa.",pagamento_via_comanda:"Conclua o pagamento na Gestão PRO.",horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário. Escolha outro barbeiro ou aguarde.",sem_permissao:"Você não tem permissão para isso.",status_invalido:"Esse agendamento não pode mais ser concluído.",dados_invalidos:"Confira os valores informados.",servico_invalido:"Serviço indisponível.",barbeiro_invalido:"Barbeiro indisponível.","Invalid login credentials":"E-mail ou senha incorretos."};
+const ERR={horario_indisponivel:"O horário não está mais disponível. Escolha outro.",data_invalida:"Selecione uma data nos próximos 60 dias.",expediente_invalido:"Confira a configuração do expediente.",agendamento_invalido:"Este agendamento não pode ser remarcado.",preco_a_confirmar:"Informe o valor acordado com o cliente.",cliente_conflitante:"Confira o nome e telefone com o administrador.",agendamento_com_comanda:"Este atendimento já está no caixa.",pagamento_via_comanda:"Conclua o pagamento na Gestão PRO.",horario_ocupado:"Esse barbeiro já tem um agendamento nesse horário. Escolha outro barbeiro ou aguarde.",sem_permissao:"Você não tem permissão para isso.",status_invalido:"Esse agendamento não pode mais ser concluído.",dados_invalidos:"Confira os valores informados.",servico_invalido:"Serviço indisponível.",barbeiro_invalido:"Barbeiro indisponível.","Invalid login credentials":"E-mail ou senha incorretos."};
 const err=e=>ERR[e.message]||"Algo deu errado. Tente novamente.";
 const toast=t=>{$("#toast").textContent=t;setTimeout(()=>{$("#toast").textContent=""},4500)};
 const LOCAL={eduardo:"img/dudu.webp",dudu:"img/dudu.webp",paulo:"img/paulo.webp"};
@@ -187,7 +187,8 @@ function shell(){
 }
 const view=()=>({agenda,novo,comandas:teamCommands,res,folga,gestao,conta}[tab])();
 
-let flt="all",mode="next";
+let flt="all",mode="next",agendaGeneration=0;
+const teamParams=new URLSearchParams(location.search),initialDay=teamParams.get("data");if(/^\d{4}-\d{2}-\d{2}$/.test(initialDay||"")&&!Number.isNaN(Date.parse(initialDay))){day=initialDay;mode="day"}
 const isoToday=()=>new Date().toLocaleDateString("sv-SE",{timeZone:TZ});
 const pay=a=>Array.isArray(a.payments)?a.payments[0]:a.payments;
 const wk0=()=>{const d=new Date(day+"T12:00:00");d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
@@ -195,16 +196,17 @@ function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n*(mod
 function agenda(){
   const w=mode==="week",d=new Date(day+"T12:00:00"),a=wk0(),b=new Date(a);b.setDate(a.getDate()+6);
   const L=x=>x.toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
-  $("#view").innerHTML=`${me.role==="admin"?'<div style="margin:0 0 18px"><a class="btn ghost sm" href="gestao-pro.html">↗ Dashboard PRO</a></div>':""}<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  $("#view").innerHTML=`${me.role==="admin"?'<div style="margin:0 0 18px"><a class="btn ghost sm" href="gestao-pro.html">↗ Dashboard PRO</a></div>':""}<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="act" style="margin-bottom:16px"><button class="btn" id="book-new">+ Novo agendamento</button></div><div id="booking"></div><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
   document.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{mode=x.dataset.m;agenda()});
   $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
   if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
-  $("#list").onclick=onList;load();
+  $("#book-new").onclick=()=>scheduleForm();$("#list").onclick=onList;load();
+  if(teamParams.get("novo")==="1"){teamParams.delete("novo");scheduleForm();}
 }
 async function load(){
-  const a=mode==="next"?new Date(Date.now()-36e5):mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="next"?30:mode==="week"?7:1));
-  try{rows=await db(`appointments?select=id,starts_at,ends_at,status,price,clients(name,phone),services(name,price_from,price_on_request),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`);const linked=[];for(let i=0;i<rows.length;i+=500)linked.push(...await rpc("wcb_appointment_commands",{p_ids:rows.slice(i,i+500).map(x=>x.id)}));const map=new Map(linked.map(x=>[x.appointment_id,x]));rows.forEach(x=>x.command=map.get(x.id));if(tab!=="agenda"||!$("#list"))return;}
-  catch(e){if(tab==="agenda"&&$("#list"))$("#list").textContent="Não foi possível carregar a agenda e as comandas. Tente novamente.";return}
+  const gen=++agendaGeneration;const a=mode==="next"?new Date(Date.now()-36e5):mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="next"?30:mode==="week"?7:1));
+  try{const upcoming=await db(`appointments?select=id,barber_id,service_id,starts_at,ends_at,status,price,clients(name,phone),services(name,price_from,price_on_request),barbers(name,photo_path),payments(amount,method)&starts_at=gte.${a.toISOString()}&starts_at=lt.${b.toISOString()}&order=starts_at`);const linked=[];for(let i=0;i<upcoming.length;i+=500)linked.push(...await rpc("wcb_appointment_commands",{p_ids:upcoming.slice(i,i+500).map(x=>x.id)}));if(gen!==agendaGeneration||tab!=="agenda"||!$("#list"))return;const map=new Map(linked.map(x=>[x.appointment_id,x]));rows=upcoming;rows.forEach(x=>x.command=map.get(x.id));}
+  catch(e){if(gen===agendaGeneration&&tab==="agenda"&&$("#list"))$("#list").textContent="Não foi possível carregar a agenda e as comandas. Tente novamente.";return}
   paint();
 }
 function paint(){
@@ -223,6 +225,7 @@ function paint(){
 }
 async function onList(e){
   const b=e.target.closest("[data-a]");if(!b)return;const c=b.closest("[data-id]"),id=c.dataset.id,a=rows.find(x=>x.id===id);
+  if(b.dataset.a==="reschedule"){scheduleForm(a);return}
   if(b.dataset.a==="cancel"){if(!confirm("Cancelar este agendamento?"))return;
     try{await db("appointments?id=eq."+id,{method:"PATCH",body:JSON.stringify({status:"cancelled"})});toast("Agendamento cancelado.");load()}catch(x){toast(err(x))}return}
   if(a.command){if(me.role==="admin")location.href="gestao-pro.html?comanda="+encodeURIComponent(a.command.command_id);else toast("Comanda #"+a.command.number+" enviada ao caixa.");return}
@@ -232,7 +235,32 @@ async function onList(e){
 function card(a){
   const p=pay(a),ph=a.clients.phone,open=["pending","confirmed"].includes(a.status),adm=me.role==="admin";
   const wa=/^\d{10,13}$/.test(ph)?`<a href="https://wa.me/${ph.length<=11?"55"+ph:ph}" target="_blank" rel="noopener">${esc(ph)}</a>`:"sem telefone";
-  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${a.command?.status==="open"?"No caixa":ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open||a.command?`<div class="act">${a.command?(adm?'<button class="btn sm" data-a="done">Ver comanda</button>':'<span class="mut">Comanda #'+esc(a.command.number)+'</span>'):'<button class="btn sm" data-a="done">Enviar ao caixa</button>'}${adm&&open&&!a.command?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
+  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${a.command?.status==="open"?"No caixa":ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open||a.command?`<div class="act">${a.command?(adm?'<button class="btn sm" data-a="done">Ver comanda</button>':'<span class="mut">Comanda #'+esc(a.command.number)+'</span>'):'<button class="btn sm" data-a="done">Enviar ao caixa</button>'}${open&&!a.command?'<button class="btn ghost sm" data-a="reschedule">Remarcar</button>':""}${adm&&open&&!a.command?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
+}
+
+function scheduleForm(ap=null){
+ const region=$("#booking");if(!region)return;
+ const adm=me.role==="admin",request=crypto.randomUUID(),today=isoToday(),maxDate=new Date(today+"T12:00:00");maxDate.setDate(maxDate.getDate()+60);const max=maxDate.toLocaleDateString("sv-SE"),selected=day>=today&&day<=max?day:today;
+ region.innerHTML=`<section class="card"><div class="h"><h3>${ap?"Remarcar horário":"Novo agendamento"}</h3><button type="button" class="btn ghost sm" id="book-close">Fechar</button></div><form id="book-form">
+ ${ap?`<p class="mut">${esc(ap.clients.name)} · ${esc(ap.services.name)} · ${hm(ap.starts_at)}</p>`:`${adm?`<label>Profissional<select id="book-barber" required>${barbers.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>`:""}<label>Serviço<select id="book-service" required>${services.map(x=>`<option value="${x.id}">${esc(x.name)} · ${x.price_on_request?"A combinar":(x.price_from?"A partir de ":"")+brl(x.price)}</option>`).join("")}</select></label><label>Nome completo do cliente<input id="book-name" maxlength="150" required autocomplete="off"></label><label>Telefone do cliente (DDD + número)<input id="book-phone" maxlength="25" type="tel" inputmode="tel" required autocomplete="off"></label>`}
+ <label>Data<input id="book-date" type="date" required min="${today}" max="${max}" value="${selected}"></label><label>Horário disponível<select id="book-slot" required disabled><option value="">Selecione...</option></select></label><p class="mut" id="book-status" role="status">Buscando horários…</p>
+ <button type="button" id="book-refresh" class="btn ghost sm">Atualizar horários</button> <button type="submit" class="btn" id="book-submit" disabled>${ap?"Confirmar remarcação":"Confirmar agendamento"}</button></form></section>`;
+ const form=region.querySelector("#book-form"),find=id=>form.querySelector(id),slot=find("#book-slot"),status=find("#book-status"),send=find("#book-submit");let sequence=0,busy=false;
+ const barber=()=>ap?.barber_id||(adm?find("#book-barber").value:me.barber.id),service=()=>ap?.service_id||find("#book-service").value;
+ const sync=()=>{send.disabled=busy||!slot.value;};
+ async function slots(){const n=++sequence;slot.disabled=true;slot.innerHTML='<option value="">Carregando…</option>';send.disabled=true;status.textContent="Buscando horários…";try{
+ const available=await rpc("wcb_schedule_slots",{p_barber:barber(),p_service:service(),p_day:find("#book-date").value,p_appointment:ap?.id||null});
+ if(n!==sequence||!form.isConnected)return;slot.innerHTML='<option value="">Selecione...</option>'+available.map(x=>`<option value="${esc(x.starts_at)}">${hm(x.starts_at)}–${hm(x.ends_at)}</option>`).join("");slot.disabled=!available.length;status.textContent=available.length?available.length+" horários disponíveis":"Nenhum horário disponível nesta data.";sync()
+ }catch(e){if(n===sequence&&form.isConnected){slot.innerHTML='<option value="">Sem horários</option>';status.textContent=err(e);sync()}}}
+ region.querySelector("#book-close").onclick=()=>region.innerHTML="";
+ for(const id of ["#book-barber","#book-service","#book-date"])if(find(id))find(id).onchange=slots;
+ find("#book-refresh").onclick=slots;slot.onchange=sync;
+ form.onsubmit=async e=>{e.preventDefault();if(busy||!slot.value)return;busy=true;sync();const target=find("#book-date").value;
+ try{if(ap)await rpc("wcb_reschedule_team_appointment",{p_appointment:ap.id,p_start:slot.value});
+ else await rpc("wcb_book_team_appointment",{p_id:request,p_barber:barber(),p_service:service(),p_start:slot.value,p_name:find("#book-name").value,p_phone:find("#book-phone").value});
+ toast(ap?"Agendamento remarcado.":"Agendamento confirmado.");day=target;mode="day";flt="all";if(tab==="agenda")agenda()
+ }catch(x){busy=false;toast(err(x));await slots()}};
+ slots();region.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
 
 function novo(){
