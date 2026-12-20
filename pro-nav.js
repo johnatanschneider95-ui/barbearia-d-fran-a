@@ -4,16 +4,16 @@
 const WCB_NAV=(()=>{
  const admin=[
   ['OPERAÇÃO',[
-   ['overview','Dashboard','▦','pro'],['agenda','Agenda','▤','team'],['novo','Atendimento','✂','team'],['commands','Comandas','▤','pro'],['cash','Caixa','▣','pro']]],
+   ['overview','Dashboard','▦','pro'],['agenda','Agenda','▤','team'],['novo','Atendimento','✂','team'],['commands','Comandas','▤','pro'],['cash','Caixa','▣','pro'],['waiting','Lista de espera','◷','pro']]],
   ['GESTÃO',[
-   ['clients','Clientes','♙','pro'],['catalog','Produtos','▧','pro'],['stock','Estoque','◫','pro'],['plans','Pacotes e assinaturas','◇','pro'],['loyalty','Fidelidade','✦','pro'],['suppliers','Fornecedores','▧','pro'],['finance','Financeiro','＄','pro'],['commissions','Comissões','%','pro'],['team','Profissionais','♙','pro'],['payouts','Acertos de comissão','✓','pro']]],
+   ['clients','Clientes','♙','pro'],['catalog','Produtos','▧','pro'],['stock','Estoque','◫','pro'],['plans','Pacotes e assinaturas','◇','pro'],['loyalty','Fidelidade','✦','pro'],['relationship','Relacionamento','◇','pro'],['suppliers','Fornecedores','▧','pro'],['finance','Financeiro','＄','pro'],['commissions','Comissões','%','pro'],['team','Profissionais','♙','pro'],['payouts','Acertos de comissão','✓','pro']]],
   ['CONFIGURAÇÃO',[
-   ['folga','Folgas e bloqueios','◷','team'],['gestao','Serviços e horários','≡','team'],['conta','Minha conta','♙','team']]],
+   ['folga','Folgas e bloqueios','◷','team'],['gestao','Serviços e horários','≡','team'],['conta','Minha conta','♙','team'],['permissions','Permissões da equipe','≡','pro']]],
   ['RELATÓRIOS',[
-   ['reports','Relatórios','▥','pro'],['history','Histórico importado','◷','pro'],['import','Importar AppBarber','⇩','pro']]]
+   ['reports','Relatórios','▥','pro'],['goals','Metas e ranking','▦','pro'],['history','Histórico importado','◷','pro'],['import','Importar AppBarber','⇩','pro']]]
  ];
  const staff=[['MEU TRABALHO',[
-  ['agenda','Minha agenda','▤','team'],['novo','Atendimento','✂','team'],['comandas','Minhas comandas','▤','team'],['res','Meu desempenho','▥','team'],['minhas-comissoes','Minhas comissões','%','team'],['folga','Folgas','◷','team'],['conta','Minha conta','♙','team']]]];
+  ['agenda','Minha agenda','▤','team'],['novo','Atendimento','✂','team'],['comandas','Minhas comandas','▤','team'],['res','Meu desempenho','▥','team'],['my-goals','Minhas metas','◇','team'],['minhas-comissoes','Minhas comissões','%','team'],['folga','Folgas','◷','team'],['conta','Minha conta','♙','team']]]];
  const groups=role=>role==='admin'?admin:role==='barber'?staff:[];
  const items=role=>groups(role).flatMap(g=>g[1]);
  const teamTab=(role,query='')=>{const tab=new URLSearchParams(query).get('aba');return items(role).some(i=>i[0]===tab&&i[3]==='team')?tab:'agenda'};

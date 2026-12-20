@@ -77,8 +77,8 @@ async function render(){
  const id=++generation,view=active;
  $('#screen').removeAttribute('aria-busy');
  $('#screen').innerHTML='<div class="card"><p>Consultando informações do banco…</p></div>';
- if(!['reports','overview','clients','loyalty','finance','suppliers','team'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
- await ({overview,catalog,stock,commissions,clients:CLIENTS.show,plans:PLANS.show,loyalty:PLANS.loyalty,finance:FINANCE.show,suppliers:FINANCE.suppliersView,team:TEAM.show,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage}[view])();
+ if(!['reports','overview','clients','loyalty','finance','suppliers','team','waiting','relationship','goals','permissions'].includes(view))await Promise.all([loadLegacy(),loadNew()]);if(id!==generation)return;
+ await ({overview,catalog,stock,commissions,clients:CLIENTS.show,plans:PLANS.show,loyalty:PLANS.loyalty,finance:FINANCE.show,suppliers:FINANCE.suppliersView,team:TEAM.show,commands:OPS.commands,cash:OPS.cash,payouts:OPS.payouts,history:historyPage,reports:REPORTS.show,import:importPage,waiting:EXTRAS.waiting,relationship:EXTRAS.relationship,goals:EXTRAS.goals,permissions:EXTRAS.permissions}[view])();
 }
 async function overview(){await DASHBOARD.show(true);}
 function catalog(){

@@ -121,6 +121,7 @@ input,select,textarea{border-radius:10px;background:rgba(0,0,0,.55);border-color
 <script src="pro-entry.js"></script>
 <script src="pro-nav.js"></script>
 <script src="pro-profissional.js"></script>
+<script src="pro-extra-core.js"></script>
 <script>
 const SK="dfranca_sess",TZ="America/Sao_Paulo",$=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -172,9 +173,11 @@ async function start(){
     if(next){remember();location.replace(next);return;}
     [barbers,services]=await Promise.all([db("barbers?select=id,name,profile_id,photo_path,bio&active=eq.true&order=name"),db("services?select=id,name,price,price_from,price_on_request&active=eq.true&order=name")]);
     me.barber=barbers.find(b=>b.profile_id===sess.uid)||null;if(me.role==="barber"&&!me.barber)throw new Error("sem_permissao");
+    if(me.role==="barber"){me.controls=await rpc("wcb_my_controls",{}).catch(()=>null)}
     tab=WCB_NAV.teamTab(me.role,location.search);shell();remember();
   }catch(e){logout("Não foi possível entrar com esta conta.")}
 }
+const permitted=key=>me.role==="admin"||me.controls?.[key]===true;
 function shell(){
   const adm=me.role==="admin";
   const dtx=()=>{const n=new Date();$("#dtx").textContent=n.toLocaleDateString("pt-BR",{timeZone:TZ,weekday:"long",day:"numeric",month:"long"});};
@@ -192,7 +195,7 @@ function shell(){
   $("#team-nav").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab!=="comandas")selectedTeamCommand=null;document.querySelectorAll("[data-quick]").forEach(x=>{if(x.dataset.quick===tab)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$("#team-nav").querySelectorAll("[data-t]").forEach(x=>{if(x===b)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});history.replaceState(null,"",WCB_NAV.href(tab,"team"));closeMenu();view();window.scrollTo({top:0,behavior:"instant"})});
   view();
 }
-const view=()=>({agenda,novo,comandas:teamCommands,res,'minhas-comissoes':myCommissions,folga,gestao,conta}[tab])();
+const view=()=>({agenda,novo,comandas:teamCommands,res,'minhas-comissoes':myCommissions,'my-goals':myGoals,folga,gestao,conta}[tab])();
 
 let flt="all",mode="next",agendaGeneration=0;
 const teamParams=new URLSearchParams(location.search),initialDay=teamParams.get("data");if(/^\d{4}-\d{2}-\d{2}$/.test(initialDay||"")&&!Number.isNaN(Date.parse(initialDay))){day=initialDay;mode="day"}
@@ -203,12 +206,12 @@ function shift(n){const d=new Date(day+"T12:00:00");d.setDate(d.getDate()+n*(mod
 function agenda(){
   const w=mode==="week",d=new Date(day+"T12:00:00"),a=wk0(),b=new Date(a);b.setDate(a.getDate()+6);
   const L=x=>x.toLocaleDateString("pt-BR",{day:"numeric",month:"long"});
-  $("#view").innerHTML=`<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="act" style="margin-bottom:16px"><button class="btn" id="book-new">+ Novo agendamento</button></div><div id="booking"></div><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
+  $("#view").innerHTML=`<h2>${mode==="next"?"Próximos":w?"Semana":day===isoToday()?"Hoje":"Agenda"}<small>${mode==="next"?"Agendamentos dos próximos 30 dias":w?L(a)+" a "+L(b):d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}</small></h2><div class="act" style="margin-bottom:16px">${permitted("can_book")?'<button class="btn" id="book-new">+ Novo agendamento</button>':'<span class="mut">Criação de agendamento restrita pelo administrador.</span>'}</div><div id="booking"></div><div class="seg" role="group" aria-label="Período"><button data-m="next" aria-pressed="${mode==="next"}">Próximos</button><button data-m="day" aria-pressed="${mode==="day"}">Dia</button><button data-m="week" aria-pressed="${w}">Semana</button></div><div class="bar"${mode==="next"?" hidden":""}><button class="btn ghost sm" id="pd" aria-label="Anterior">‹</button><input type="date" id="dt" value="${day}" aria-label="Escolher data"><button class="btn ghost sm" id="nd" aria-label="Próximo">›</button>${day===isoToday()?"":'<button class="btn ghost sm" id="td">Hoje</button>'}</div><div class="sum2" id="sum"></div><div class="chips" id="chips"></div><div id="list">Carregando…</div>`;
   document.querySelectorAll("[data-m]").forEach(x=>x.onclick=()=>{mode=x.dataset.m;agenda()});
   $("#pd").onclick=()=>shift(-1);$("#nd").onclick=()=>shift(1);$("#dt").onchange=e=>{if(e.target.value){day=e.target.value;agenda()}};
   if($("#td"))$("#td").onclick=()=>{day=isoToday();agenda()};
-  $("#book-new").onclick=()=>scheduleForm();$("#list").onclick=onList;load();
-  if(teamParams.get("novo")==="1"){teamParams.delete("novo");scheduleForm();}
+  if($("#book-new"))$("#book-new").onclick=()=>scheduleForm();$("#list").onclick=onList;load();
+  if(teamParams.get("novo")==="1"&&permitted("can_book")){teamParams.delete("novo");scheduleForm();}
 }
 async function load(){
   const gen=++agendaGeneration;const a=mode==="next"?new Date(Date.now()-36e5):mode==="week"?new Date(wk0().toLocaleDateString("sv-SE")+"T00:00:00-03:00"):new Date(day+"T00:00:00-03:00"),b=new Date(a.getTime()+864e5*(mode==="next"?30:mode==="week"?7:1));
@@ -242,10 +245,11 @@ async function onList(e){
 function card(a){
   const p=pay(a),ph=a.clients.phone,open=["pending","confirmed"].includes(a.status),adm=me.role==="admin";
   const wa=/^\d{10,13}$/.test(ph)?`<a href="https://wa.me/${ph.length<=11?"55"+ph:ph}" target="_blank" rel="noopener">${esc(ph)}</a>`:"sem telefone";
-  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${a.command?.status==="open"?"No caixa":ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open||a.command?`<div class="act">${a.command?(adm?'<button class="btn sm" data-a="done">Ver comanda</button>':'<button class="btn ghost sm" data-a="done">Ver comanda #'+esc(a.command.number)+'</button>'):'<button class="btn sm" data-a="done">Enviar ao caixa</button>'}${open&&!a.command?'<button class="btn ghost sm" data-a="reschedule">Remarcar</button>':""}${adm&&open&&!a.command?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
+  return `<article class="card s-${a.status}" data-id="${a.id}"><div class="h"><b>${hm(a.starts_at)}–${hm(a.ends_at)}</b><span class="badge ${a.status}">${a.command?.status==="open"?"No caixa":ST[a.status]||a.status}</span></div><div class="who2">${adm?av(a.barbers,"av sm2"):""}<div><div>${esc(a.clients.name)} · ${wa}</div><div class="mut">${esc(a.services.name)}${adm?" · "+esc(a.barbers.name):""} · ${brl(a.price)}</div></div></div>${p?`<div class="mut" style="margin-top:6px">Pago: ${brl(p.amount)} (${MET[p.method]})</div>`:""}${open||a.command?`<div class="act">${a.command?(adm?'<button class="btn sm" data-a="done">Ver comanda</button>':'<button class="btn ghost sm" data-a="done">Ver comanda #'+esc(a.command.number)+'</button>'):(permitted("can_start")?'<button class="btn sm" data-a="done">Enviar ao caixa</button>':'<span class="mut">Atendimento restrito</span>')}${open&&!a.command&&permitted("can_reschedule")?'<button class="btn ghost sm" data-a="reschedule">Remarcar</button>':""}${adm&&open&&!a.command?'<button class="btn ghost sm" data-a="cancel">Cancelar</button>':""}</div>`:""}</article>`;
 }
 
 function scheduleForm(ap=null){
+ if(!permitted(ap?"can_reschedule":"can_book"))return toast("O administrador restringiu esta ação.");
  const region=$("#booking");if(!region)return;
  const adm=me.role==="admin",request=crypto.randomUUID(),today=isoToday(),maxDate=new Date(today+"T12:00:00");maxDate.setDate(maxDate.getDate()+60);const max=maxDate.toLocaleDateString("sv-SE"),selected=day>=today&&day<=max?day:today;
  region.innerHTML=`<section class="card"><div class="h"><h3>${ap?"Remarcar horário":"Novo agendamento"}</h3><button type="button" class="btn ghost sm" id="book-close">Fechar</button></div><form id="book-form">
@@ -271,6 +275,7 @@ function scheduleForm(ap=null){
 }
 
 function novo(){
+  if(!permitted("can_start")){$("#view").innerHTML='<h2>Atendimento</h2><div class="card"><p>O administrador restringiu a abertura de novos atendimentos.</p></div>';return}
   const adm=me.role==="admin",request=crypto.randomUUID();
   $("#view").innerHTML=`<h2>Atendimento sem agendamento</h2><p class="mut">Abra uma comanda para o caixa finalizar o atendimento. Informe nome e telefone juntos ou deixe ambos vazios.</p><form id="f" class="card">${adm?`<label>Barbeiro<select id="wb">${barbers.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></label>`:""}<label>Serviço<select id="ws">${services.map(s=>`<option value="${s.id}">${esc(s.name)} · ${s.price_on_request?"A combinar":(s.price_from?"A partir de ":"")+brl(s.price)}</option>`).join("")}</select></label><label>Nome do cliente (opcional)<input id="wn" maxlength="150" autocomplete="off"></label><label>Telefone (opcional)<input id="wp" type="tel" inputmode="tel" autocomplete="off"></label><label id="quote" hidden>Valor combinado (R$)<input id="wa" type="number" step="0.01" min="0.01"></label><button class="btn" ${services.length?"":"disabled"}>Enviar ao caixa</button></form>`;
   const sp=()=>{const s=services.find(x=>x.id===$("#ws").value),v=!!(s?.price_from||s?.price_on_request);$("#quote").hidden=!v;$("#wa").required=v;$("#wa").value=s?.price_from?Number(s.price).toFixed(2):""};sp();$("#ws").onchange=sp;
@@ -297,9 +302,9 @@ async function teamCommandDetail(id,rev){
  const open=c.status==="open",total=WCB_PROF.commandTotal(c.items);
  const fixed=services.filter(s=>!s.price_from&&!s.price_on_request&&Number.isFinite(Number(s.price))&&s.price!==null);
  const items=c.items.map(i=>`<div class="staff-line"><div><b>${esc(i.label)}</b><small>${i.kind==="service"?"Serviço":"Produto"} · ${esc(i.quantity)} × ${brl(i.unit_price_cents/100)}${i.discount_cents?' · Desconto '+brl(i.discount_cents/100):''}</small><small>Comissão: ${esc(WCB_PROF.ruleLabel(i))}</small></div><b>${brl((i.unit_price_cents*i.quantity-i.discount_cents)/100)}</b></div>`).join("");
- V.innerHTML=`<div class="act"><button class="btn ghost sm" id="staff-command-back">← Comandas</button></div><h2>Comanda #${esc(c.number)}</h2><article class="card"><div class="h"><b>${esc(c.client_name)}</b><span class="badge ${open?"pending":c.status==="closed"?"completed":"cancelled"}">${WCB_PROF.commandStatus(c.status)}</span></div>${items||'<p class="mut">Nenhum item.</p>'}<div class="staff-line staff-total"><b>Seus itens</b><b>${brl(total/100)}</b></div></article>${open?`<form class="card" id="staff-item-form"><h3>Adicionar à comanda</h3><label>Tipo<select id="staff-kind"><option value="service">Serviço</option><option value="product">Produto</option></select></label><label>Item<select id="staff-item" required></select></label><label>Quantidade<input id="staff-qty" type="number" min="1" max="1000" value="1" required></label><button class="btn" id="staff-item-add">Adicionar item</button><p class="mut">O preço e a comissão são os definidos pelo administrador. O caixa confirma o pagamento.</p><p role="status" class="mut" id="staff-item-note"></p></form>`:""}`;
+ V.innerHTML=`<div class="act"><button class="btn ghost sm" id="staff-command-back">← Comandas</button></div><h2>Comanda #${esc(c.number)}</h2><article class="card"><div class="h"><b>${esc(c.client_name)}</b><span class="badge ${open?"pending":c.status==="closed"?"completed":"cancelled"}">${WCB_PROF.commandStatus(c.status)}</span></div>${items||'<p class="mut">Nenhum item.</p>'}<div class="staff-line staff-total"><b>Seus itens</b><b>${brl(total/100)}</b></div></article>${open&&permitted("can_add_items")?`<form class="card" id="staff-item-form"><h3>Adicionar à comanda</h3><label>Tipo<select id="staff-kind"><option value="service">Serviço</option><option value="product">Produto</option></select></label><label>Item<select id="staff-item" required></select></label><label>Quantidade<input id="staff-qty" type="number" min="1" max="1000" value="1" required></label><button class="btn" id="staff-item-add">Adicionar item</button><p class="mut">O preço e a comissão são os definidos pelo administrador. O caixa confirma o pagamento.</p><p role="status" class="mut" id="staff-item-note"></p></form>`:""}`;
  $("#staff-command-back").onclick=()=>{selectedTeamCommand=null;teamCommands()};
- if(!open)return;
+ if(!open||!permitted("can_add_items"))return;
  const form=$("#staff-item-form"),kind=$("#staff-kind"),sel=$("#staff-item"),qty=$("#staff-qty"),add=$("#staff-item-add"),note=$("#staff-item-note");let busy=false,request=crypto.randomUUID();
  const sync=()=>{const isProd=kind.value==="product";sel.innerHTML='<option value="">Selecione...</option>'+(isProd?products.map(x=>`<option value="${esc(x.id)}" ${x.available===null||Number(x.available)<=0?'disabled':''}>${esc(x.name)} · ${brl(x.price_cents/100)}${x.available===null?" · estoque a conferir":Number(x.available)<=0?" · sem estoque":""}</option>`).join(""):fixed.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${brl(x.price)}</option>`).join(""));note.textContent=isProd?"Produtos disponíveis para venda.":"Serviços com preço variável precisam ser tratados com o caixa.";add.disabled=true;qty.value="1"};
  kind.onchange=sync;sel.onchange=()=>add.disabled=busy||!sel.value;sync();
@@ -318,6 +323,19 @@ async function myCommissions(){
  $("#commission-content").innerHTML=`<div class="stats">${[["Comissão gerada",c.earned_cents],["A receber",c.pending_cents],["Já acertada",c.paid_cents]].map(([label,n])=>`<div class="stat"><span>${label}</span><b>${brl(n/100)}</b></div>`).join("")}</div><div class="card"><h3>Produção no período</h3><div class="staff-line"><span>Serviços</span><b>${brl(c.services_cents/100)}</b></div><div class="staff-line"><span>Produtos</span><b>${brl(c.products_cents/100)}</b></div>${c.unconfigured?`<p class="mut">${esc(c.unconfigured)} itens aguardam uma regra de comissão.</p>`:""}</div><div class="card"><div class="h"><h3>Extrato detalhado</h3><small>${esc(c.count)} itens</small></div>${c.rows.length?c.rows.map(row).join(""):'<p class="mut">Nenhuma comissão registrada neste período.</p>'}${c.count>50?`<div class="act"><button id="commission-prev" class="btn ghost sm" ${commissionOffset===0?"disabled":""}>Anterior</button><button id="commission-next" class="btn ghost sm" ${commissionOffset+50>=c.count?"disabled":""}>Próxima</button></div>`:""}</div><p class="mut">Apenas suas comissões de comandas finalizadas no sistema PRO. Não inclui histórico financeiro anterior.</p>`;
  if($("#commission-prev"))$("#commission-prev").onclick=()=>{commissionOffset=Math.max(0,commissionOffset-50);myCommissions()};if($("#commission-next"))$("#commission-next").onclick=()=>{commissionOffset+=50;myCommissions()};
  }catch(e){if(tab==="minhas-comissoes"&&rev===commissionRevision){$("#commission-content").innerHTML='<div class="card"><p>Não foi possível carregar suas comissões.</p><button class="btn ghost sm" id="commission-retry">Tentar novamente</button></div>';$("#commission-retry").onclick=myCommissions}}
+}
+
+let goalViewMonth=null;
+async function myGoals(){
+ const V=$("#view");if(me.role!=="barber")return;goalViewMonth=goalViewMonth||isoToday().slice(0,7);
+ const month=goalViewMonth;
+ V.innerHTML=`<h2>Minhas metas</h2><div class="card"><label>Mês<input type="month" id="my-goal-month" value="${esc(month)}"></label></div><div id="my-goal-info">Carregando…</div>`;
+ $("#my-goal-month").onchange=e=>{if(WCB_EXTRA.goalMonth(e.target.value)){goalViewMonth=e.target.value;myGoals()}};
+ try{const rows=await rpc("wcb_goal_progress",{p_month:WCB_EXTRA.goalMonth(month)});if(tab!=="my-goals"||month!==goalViewMonth)return;const r=rows[0];
+ if(!r){$("#my-goal-info").innerHTML='<p class="mut">Nenhuma meta disponível.</p>';return}
+ const metric=(label,actual,target,format)=>{const v=WCB_EXTRA.percent(actual,target);return `<div class="stat"><span>${label}</span><b>${format(actual)}</b><small>${target?("Meta: "+format(target)):"Sem meta definida"} </small>${v===null?"":`<progress max="100" value="${Math.min(v,100)}"></progress><small>${v}% da meta</small>`}</div>`};
+ $("#my-goal-info").innerHTML='<div class="stats">'+metric("Comandas",r.commands,r.target_commands,n=>esc(n))+metric("Vendas",r.sales_cents,r.target_sales_cents,n=>brl(n/100))+'</div><div class="card"><div class="staff-line"><span>Serviços registrados</span><b>'+esc(r.services)+'</b></div><div class="staff-line"><span>Produtos vendidos</span><b>'+esc(r.products)+'</b></div></div><p class="mut">Apenas sua produção em comandas finalizadas deste mês.</p>';
+ }catch(e){if(tab==="my-goals"&&month===goalViewMonth)$("#my-goal-info").textContent="Não foi possível consultar suas metas."}
 }
 
 const by=c=>`<h3>Por barbeiro</h3>${barbers.map(b=>{const g=p=>c.filter(x=>x.barber_id===b.id&&x.period===p).reduce((a,x)=>a+x.cuts,0);return `<div class="bb">${av(b)}<b>${esc(b.name)}</b><span><i>${g("dia")}</i>hoje</span><span><i>${g("mes")}</i>no mês</span><span><i>${g("ano")}</i>no ano</span></div>`}).join("")}`;

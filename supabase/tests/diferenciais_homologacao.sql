@@ -1,0 +1,40 @@
+-- Append to migration excluding COMMIT, then ROLLBACK. No test data persists.
+do $test$
+declare admin uuid; b record; other_b record; c record; s record; slot timestamptz; d date:=(now() at time zone 'America/Sao_Paulo')::date; m date:=date_trunc('month',now() at time zone 'America/Sao_Paulo')::date; w uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); cmd uuid:=gen_random_uuid(); denied boolean; res uuid;
+begin
+ select id into admin from public.profiles where role='admin' limit 1;
+ select id,profile_id into b from public.barbers where active and profile_id is not null limit 1;
+ select id,profile_id into other_b from public.barbers where active and profile_id is not null and id<>b.id limit 1;
+ select id,price into s from public.services where active and price>0 and not coalesce(price_from,false) and not coalesce(price_on_request,false) order by price limit 1;
+ select cl.id,cl.name,cl.phone into c from public.clients cl where wcb_migration_private.client_phone(cl.phone) is not null and (select count(*) from public.clients cl2 where wcb_migration_private.client_phone(cl2.phone)=wcb_migration_private.client_phone(cl.phone))=1 limit 1;
+ if admin is null or b.id is null or other_b.id is null or s.id is null or c.id is null then raise exception 'fixture_unavailable';end if;
+ perform set_config('request.jwt.claim.sub',admin::text,true);
+ select sl.starts_at into slot from generate_series(0,6) x cross join lateral public.wcb_schedule_slots(b.id,s.id,d+x,null) sl order by sl.starts_at limit 1;
+ if slot is null then raise exception 'no_slots';end if;
+ insert into public.wcb_waitlist(id,client_id,service_id,barber_id,requested_date) values(w,c.id,s.id,b.id,(slot at time zone 'America/Sao_Paulo')::date);
+ res:=public.wcb_waitlist_book(w,b.id,slot,a);
+ if res<>a or public.wcb_waitlist_book(w,b.id,slot,a)<>a or (select status from public.wcb_waitlist where id=w)<>'booked' then raise exception 'waitlist_booking';end if;
+ if not exists(select 1 from public.appointments where id=a and starts_at=slot and barber_id=b.id) then raise exception 'waitlist_missing_appointment';end if;
+ insert into public.wcb_contact_preferences(client_id,birthday_month,birthday_day,marketing_opt_in) values(c.id,2,29,false) on conflict(client_id) do update set birthday_month=2,birthday_day=29,marketing_opt_in=false;
+ if not exists(select 1 from public.wcb_relationship_clients() r where r.id=c.id and r.birthday_month=2 and r.birthday_day=29 and not r.marketing_opt_in) then raise exception 'crm_contact';end if;
+ denied:=false;begin update public.wcb_contact_preferences set birthday_day=30 where client_id=c.id;exception when check_violation then denied:=true;end;if not denied then raise exception 'invalid_birthday';end if;
+ insert into public.wcb_monthly_goals(barber_id,month,target_commands,target_sales_cents) values(b.id,m,20,100000) on conflict(barber_id,month) do update set target_commands=20,target_sales_cents=100000;
+ if not exists(select 1 from public.wcb_goal_progress(m) g where g.barber_id=b.id and g.target_commands=20) then raise exception 'goal_admin';end if;
+ perform public.wcb_open_command(cmd,null,b.id,null);
+ insert into public.wcb_staff_controls(barber_id,can_book,can_reschedule,can_start,can_add_items) values(b.id,false,false,false,false) on conflict(barber_id) do update set can_book=false,can_reschedule=false,can_start=false,can_add_items=false;
+ perform set_config('request.jwt.claim.sub',b.profile_id::text,true);
+ if (public.wcb_my_controls()->>'can_book')::boolean then raise exception 'control_missing';end if;
+ if exists(select 1 from public.wcb_goal_progress(m) g where g.barber_id<>b.id) then raise exception 'goal_cross_access';end if;
+ if exists(select 1 from public.wcb_relationship_clients()) or exists(select 1 from public.wcb_due_reminders(72)) then raise exception 'marketing_leak';end if;
+ denied:=false;begin perform public.wcb_reschedule_team_appointment(a,slot+interval '1 hour');exception when others then denied:=sqlerrm in ('sem_permissao','horario_indisponivel');end;if not denied then raise exception 'reschedule_allowed';end if;
+ denied:=false;begin update public.appointments set starts_at=starts_at+interval '1 day',ends_at=ends_at+interval '1 day' where id=a;exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'schedule_direct_allowed';end if;
+ denied:=false;begin perform public.wcb_start_walkin_command(gen_random_uuid(),b.id,s.id,null,null,null);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'start_allowed';end if;
+ denied:=false;begin perform public.wcb_add_command_item(gen_random_uuid(),cmd,'service',s.id,b.id,1,0);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'add_item_allowed';end if;
+ denied:=false;begin perform public.wcb_mark_reminder(a,slot);exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'reminder_staff_allowed';end if;
+ perform set_config('request.jwt.claim.sub',other_b.profile_id::text,true);
+ if exists(select 1 from public.wcb_goal_progress(m) g where g.barber_id<>other_b.id) then raise exception 'cross_goal';end if;
+ perform set_config('request.jwt.claim.sub',admin::text,true);
+ perform public.wcb_add_command_item(gen_random_uuid(),cmd,'service',s.id,b.id,1,0);
+ if has_function_privilege('anon','public.wcb_goal_progress(date)','execute') or has_function_privilege('anon','public.wcb_relationship_clients()','execute') or has_table_privilege('anon','public.wcb_waitlist','select') then raise exception 'anon_access';end if;
+ raise notice 'Lista de espera, relacionamento, metas e controle de acesso: OK (rollback)';
+end $test$;

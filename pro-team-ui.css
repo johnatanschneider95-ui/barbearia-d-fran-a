@@ -139,3 +139,4 @@ body.team-pro #app.team-app{display:grid;grid-template-columns:222px minmax(0,1f
  .team-pro .staff-range{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
  .team-pro .staff-range button{grid-column:1/-1}
 }
+.team-pro .stat progress{width:100%;height:12px;accent-color:#9bcbb3;margin-top:12px}
