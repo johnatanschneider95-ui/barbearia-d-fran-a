@@ -9,7 +9,7 @@ create or replace function public.wcb_attendance_item(p_command uuid,p_service u
 returns void language plpgsql security definer set search_path='' as $$
 declare s record; r record; price bigint; m text; pp numeric; fc bigint; src text;
 begin
- select name,price,price_from,price_on_request into s from public.services where id=p_service;
+ select svc.name,svc.price,svc.price_from,svc.price_on_request into s from public.services svc where svc.id=p_service;
  if not found then raise exception 'servico_invalido'; end if;
  if coalesce(s.price_from,false) or coalesce(s.price_on_request,false) then
   if p_quote is null or p_quote<=0 or (coalesce(s.price_from,false) and p_quote<round(coalesce(p_booked,s.price,0)*100)) then raise exception 'preco_a_confirmar';end if;
