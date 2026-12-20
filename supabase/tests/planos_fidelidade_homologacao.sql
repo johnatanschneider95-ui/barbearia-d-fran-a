@@ -3,7 +3,7 @@
 do $$
 declare
  admin_id uuid; other_id uuid; client uuid; barber uuid; cash uuid;
- plan_id uuid; sale_item uuid:=gen_random_uuid(); command_id uuid:=gen_random_uuid();
+ plan_id uuid; sale_item uuid:=gen_random_uuid(); sale_cmd uuid:=gen_random_uuid();
  use_item uuid:=gen_random_uuid(); use_command uuid:=gen_random_uuid();
  sub_plan uuid:=gen_random_uuid(); sub_command uuid:=gen_random_uuid(); sub_item uuid:=gen_random_uuid();
  retry_command uuid:=gen_random_uuid(); retry_item uuid:=gen_random_uuid();
@@ -33,13 +33,13 @@ begin
  perform public.wcb_save_plan(plan.id,plan.name,plan.kind,plan.price_cents,plan.commission_pct,30,true,plan.services);
  select id into cash from public.wcb_cash_sessions where status='open';
  if cash is null then cash:=public.wcb_open_cash(gen_random_uuid(),0);end if;
- perform public.wcb_open_command(command_id,client,barber,null);
- perform public.wcb_add_plan_sale(sale_item,command_id,plan_id,barber,0);
+ perform public.wcb_open_command(sale_cmd,client,barber,null);
+ perform public.wcb_add_plan_sale(sale_item,sale_cmd,plan_id,barber,0);
  if exists(select 1 from public.wcb_plan_sales where id=sale_item) then raise exception 'credito_antes_pagamento';end if;
  rejected:=false;
- begin perform public.wcb_close_command(command_id,cash,'[]');exception when others then if sqlerrm='pagamento_divergente' then rejected:=true;else raise;end if;end;
+ begin perform public.wcb_close_command(sale_cmd,cash,'[]');exception when others then if sqlerrm='pagamento_divergente' then rejected:=true;else raise;end if;end;
  if not rejected or exists(select 1 from public.wcb_plan_sales where id=sale_item) then raise exception 'venda_sem_pagamento';end if;
- total:=public.wcb_close_command(command_id,cash,jsonb_build_array(jsonb_build_object('method','pix','amount_cents',plan.price_cents)));
+ total:=public.wcb_close_command(sale_cmd,cash,jsonb_build_array(jsonb_build_object('method','pix','amount_cents',plan.price_cents)));
  if total<>plan.price_cents or (select remaining from public.wcb_plan_credits where sale_id=sale_item and service_id=service)<>4 or (select amount_cents from public.wcb_commission_events where item_id=sale_item)<>11000 then raise exception 'auditoria_venda';end if;
  perform public.wcb_open_command(use_command,client,barber,null);
  perform public.wcb_add_plan_use(use_item,use_command,sale_item,service,barber,1);
