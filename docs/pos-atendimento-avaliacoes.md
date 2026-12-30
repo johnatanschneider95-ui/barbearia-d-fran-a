@@ -18,7 +18,7 @@ Menu **Gestão → Pós-atendimento**, exclusivo do administrador. O link inicia
 
 3. Guardar credenciais exclusivamente no Supabase Vault: `wcb_review_access_token` (token de acesso autorizado), `wcb_review_phone_id` (Phone Number ID numérico, não é telefone), `wcb_review_graph_version` (versão ativa da Graph API no formato vNN.N). Não guardar segredos no código, HTML, GitHub ou no chat. O painel verifica presença/formato, e não validade ou aprovação do modelo.
 4. Confirmar política de custos da Meta com proprietário. Testar em ambiente controlado com número autorizado, aplicando consentimento. Verificar status aceito pela API; para confirmação de entrega/leitura é necessário webhook específico.
-5. Ativar modo automático no painel somente após aprovação do proprietário. O Supabase Cron chama worker a cada minuto; não depende de navegador aberto. Reconsulta autorização e conclusão antes de enviar. Nenhuma repetição automática: respostas inconclusivas ficam para análise. Um clique em enviar via modo manual nunca se apresenta como automático.
+5. Ativar modo automático no painel somente após aprovação do proprietário. O Supabase Cron chama worker HTTPS a cada minuto (reserva confirmada antes do envio); não depende de navegador aberto. Reconsulta autorização e conclusão antes de enviar. Nenhuma repetição automática: respostas inconclusivas ficam para análise. Um clique em enviar via modo manual nunca se apresenta como automático.
 6. Monitorar respostas e pedidos de saída no WhatsApp; revogar autorização do cliente no módulo. Se necessário desativar modo e cancelar pendências.
 
-Referências: https://whatsappbusiness.com/policy/ ; https://supabase.com/docs/guides/database/extensions/pg_net ; https://support.google.com/business/answer/16816815?hl=pt-BR
+Referências: https://whatsappbusiness.com/policy/ ; https://supabase.com/docs/guides/database/extensions/http ; https://support.google.com/business/answer/16816815?hl=pt-BR

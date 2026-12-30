@@ -2,12 +2,9 @@ begin;
 -- Post-visit invitations: off by default, no historic backfill, no automatic sends
 -- without explicit client consent and private WhatsApp Cloud API configuration.
 create extension if not exists pg_cron with schema pg_catalog;
-create extension if not exists pg_net with schema extensions;
--- pg_net temporarily queues request headers (including credentials) and payloads.
--- API-facing roles must not read or enqueue requests directly.
-revoke usage on schema net from public,anon,authenticated;
-revoke all on all tables in schema net from public,anon,authenticated;
-revoke execute on all functions in schema net from public,anon,authenticated;
+-- Synchronous HTTPS is run by the cron worker, not by attendance triggers.
+-- No access token or customer payload is persisted in an HTTP request table.
+create extension if not exists http with schema extensions;
 
 create table public.wcb_review_settings (
  singleton boolean primary key default true check(singleton),
@@ -33,7 +30,7 @@ create table public.wcb_review_queue (
  mode text not null check(mode in ('manual','automatic')),
  status text not null default 'pending' check(status in ('pending','manual_opened','manual_sent','submitted','accepted','failed','uncertain','cancelled','expired')),
  completed_at timestamptz not null, due_at timestamptz not null,
- submitted_at timestamptz, finished_at timestamptz, request_id bigint unique,
+ submitted_at timestamptz, finished_at timestamptz,
  provider_id text, result_code text,
  unique(source_type,source_id),
  check(due_at=completed_at+interval '1 hour')
@@ -185,63 +182,92 @@ begin
  if not found then raise exception 'convite_indisponivel';end if;
 end $$;
 
--- A cron executes every minute, even when nobody is logged in. In automatic mode
--- send exactly one approved template request, with no automatic retries.
--- API success means Meta accepted the message, not proof of delivery/read.
-create or replace function public.wcb_review_tick()
-returns void language plpgsql security definer set search_path='' as $$
-declare cfg record; q record; token text; phoneid text; ver text; req bigint; response_id text;
+-- Claim before the network call in a separate committed transaction. If the
+-- process crashes/timeouts after claiming, it will NOT send the invite again.
+create or replace function public.wcb_review_claim()
+returns uuid language plpgsql security definer set search_path='' as $$
+declare cfg record; q record;
 begin
- if not pg_try_advisory_xact_lock(hashtextextended('wcb-reviews',0)) then return;end if;
- -- Process async responses from prior runs without persisting response bodies.
- for q in select x.id,r.status_code,r.timed_out,r.error_msg,r.content from public.wcb_review_queue x join net._http_response r on r.id=x.request_id where x.status='submitted' loop
-  response_id:=null;
-  if q.status_code between 200 and 299 and not coalesce(q.timed_out,false) then
-   begin response_id:=(q.content::jsonb #>> '{messages,0,id}');exception when others then response_id:=null;end;
-  end if;
-  if response_id is not null and length(response_id)>0 then
-   update public.wcb_review_queue set status='accepted',provider_id=left(response_id,400),finished_at=now(),result_code='meta_accepted' where id=q.id;
-  elsif q.status_code between 400 and 499 and not coalesce(q.timed_out,false) then
-   update public.wcb_review_queue set status='failed',finished_at=now(),result_code='http_'||q.status_code where id=q.id;
-  else
-   update public.wcb_review_queue set status='uncertain',finished_at=now(),result_code='unconfirmed' where id=q.id;
-  end if;
- end loop;
+ if not pg_try_advisory_xact_lock(hashtextextended('wcb-reviews',0)) then return null;end if;
  update public.wcb_review_queue set status='uncertain',finished_at=now(),result_code='no_response'
  where status='submitted' and submitted_at<now()-interval '15 minutes';
  update public.wcb_review_queue set status='expired',finished_at=now(),result_code='past_window'
  where status='pending' and due_at<now()-interval '48 hours';
  select * into cfg from public.wcb_review_settings where singleton;
- if cfg.mode<>'automatic' or not public.wcb_review_api_ready() then return;end if;
- select decrypted_secret into token from vault.decrypted_secrets where name='wcb_review_access_token';
- select decrypted_secret into phoneid from vault.decrypted_secrets where name='wcb_review_phone_id';
- select decrypted_secret into ver from vault.decrypted_secrets where name='wcb_review_graph_version';
- for q in select x.*,c.name,public.wcb_review_phone(c.phone) phone,coalesce(s.authorized,false) authorized
+ if cfg.mode<>'automatic' or not public.wcb_review_api_ready() then return null;end if;
+ for q in select x.*,public.wcb_review_phone(c.phone) phone,coalesce(s.authorized,false) authorized
   from public.wcb_review_queue x join public.clients c on c.id=x.client_id left join public.wcb_review_consents s on s.client_id=x.client_id
   where x.status='pending' and x.mode='automatic' and x.due_at<=now() order by x.due_at limit 20 for update of x skip locked
  loop
   if not q.authorized or q.phone is null or not public.wcb_review_visit_valid(q.source_type,q.source_id,q.client_id) then
    update public.wcb_review_queue set status='cancelled',finished_at=now(),result_code='no_longer_eligible' where id=q.id;continue;
   end if;
-  -- The template must match the approved Portuguese positional parameters: first name and direct Google URL.
-  begin
-   req:=net.http_post(url:='https://graph.facebook.com/'||ver||'/'||phoneid||'/messages',
-    headers:=jsonb_build_object('Authorization','Bearer '||token,'Content-Type','application/json'),
-    body:=jsonb_build_object('messaging_product','whatsapp','recipient_type','individual','to',q.phone,'type','template',
-     'template',jsonb_build_object('name','wcb_avaliacao_pos_atendimento','language',jsonb_build_object('code','pt_BR'),
-      'components',jsonb_build_array(jsonb_build_object('type','body','parameters',jsonb_build_array(
-       jsonb_build_object('type','text','text',coalesce(nullif(split_part(btrim(q.name),' ',1),''),'cliente')),
-       jsonb_build_object('type','text','text',cfg.review_url)))))),
-    timeout_milliseconds:=10000);
-   update public.wcb_review_queue set status='submitted',submitted_at=now(),request_id=req where id=q.id;
-  exception when others then
-   update public.wcb_review_queue set status='failed',finished_at=now(),result_code='queue_failed' where id=q.id;
-  end;
+  update public.wcb_review_queue set status='submitted',submitted_at=now() where id=q.id;
+  return q.id;
+ end loop;
+ return null;
+end $$;
+
+-- Credentials are accessed only in this trusted worker and passed in memory.
+-- Accepting a request is not the same as delivery or reading a message.
+create or replace function public.wcb_review_send(p_id uuid)
+returns void language plpgsql security definer set search_path='' as $$
+declare cfg record; q record; token text; phoneid text; ver text; payload jsonb; resp record; response_id text;
+begin
+ perform pg_advisory_xact_lock(hashtextextended('wcb-reviews',0));
+ select x.*,c.name,public.wcb_review_phone(c.phone) phone,coalesce(s.authorized,false) authorized into q
+ from public.wcb_review_queue x join public.clients c on c.id=x.client_id left join public.wcb_review_consents s on s.client_id=x.client_id where x.id=p_id for update of x;
+ if not found or q.status<>'submitted' or q.mode<>'automatic' or q.submitted_at<now()-interval '2 minutes' then return;end if;
+ select * into cfg from public.wcb_review_settings where singleton;
+ if cfg.mode<>'automatic' or not public.wcb_review_api_ready() or not q.authorized or q.phone is null or not public.wcb_review_visit_valid(q.source_type,q.source_id,q.client_id) then
+  update public.wcb_review_queue set status='cancelled',finished_at=now(),result_code='no_longer_eligible' where id=p_id;return;
+ end if;
+ select decrypted_secret into token from vault.decrypted_secrets where name='wcb_review_access_token';
+ select decrypted_secret into phoneid from vault.decrypted_secrets where name='wcb_review_phone_id';
+ select decrypted_secret into ver from vault.decrypted_secrets where name='wcb_review_graph_version';
+ payload:=jsonb_build_object('messaging_product','whatsapp','recipient_type','individual','to',q.phone,'type','template',
+  'template',jsonb_build_object('name','wcb_avaliacao_pos_atendimento','language',jsonb_build_object('code','pt_BR'),
+   'components',jsonb_build_array(jsonb_build_object('type','body','parameters',jsonb_build_array(
+    jsonb_build_object('type','text','text',coalesce(nullif(split_part(btrim(q.name),' ',1),''),'cliente')),
+    jsonb_build_object('type','text','text',cfg.review_url))))));
+ begin
+  select * into resp from extensions.http(('POST','https://graph.facebook.com/'||ver||'/'||phoneid||'/messages',
+   array[extensions.http_header('Authorization','Bearer '||token)],'application/json',payload::text)::extensions.http_request);
+  response_id:=null;
+  if resp.status between 200 and 299 then
+   begin response_id:=(resp.content::jsonb #>> '{messages,0,id}');exception when others then response_id:=null;end;
+  end if;
+  if response_id is not null and length(response_id)>0 then
+   update public.wcb_review_queue set status='accepted',provider_id=left(response_id,400),finished_at=now(),result_code='meta_accepted' where id=p_id;
+  elsif resp.status between 400 and 499 then
+   update public.wcb_review_queue set status='failed',finished_at=now(),result_code='http_'||resp.status where id=p_id;
+  else
+   update public.wcb_review_queue set status='uncertain',finished_at=now(),result_code='unconfirmed' where id=p_id;
+  end if;
+ exception when others then
+  -- A timeout can occur after provider acceptance: never replay automatically.
+  update public.wcb_review_queue set status='uncertain',finished_at=now(),result_code='unconfirmed' where id=p_id;
+ end;
+end $$;
+
+-- Cron runs the procedure as its database owner. Each claim is committed BEFORE
+-- transmission so an uncertain response never causes an automatic duplicate.
+create or replace procedure public.wcb_review_tick()
+language plpgsql security invoker as $$
+declare q uuid; i integer;
+begin
+ for i in 1..5 loop
+  q:=public.wcb_review_claim();
+  commit;
+  exit when q is null;
+  perform public.wcb_review_send(q);
+  commit;
  end loop;
 end $$;
-revoke all on function public.wcb_review_phone(text),public.wcb_review_api_ready(),public.wcb_review_enqueue(text,uuid,uuid),public.wcb_review_on_appt(),public.wcb_review_on_command(),public.wcb_review_visit_valid(text,uuid,uuid),public.wcb_review_tick() from public,anon,authenticated;
+revoke all on procedure public.wcb_review_tick() from public,anon,authenticated;
+revoke all on function public.wcb_review_phone(text),public.wcb_review_api_ready(),public.wcb_review_enqueue(text,uuid,uuid),public.wcb_review_on_appt(),public.wcb_review_on_command(),public.wcb_review_visit_valid(text,uuid,uuid),public.wcb_review_claim(),public.wcb_review_send(uuid) from public,anon,authenticated;
 revoke all on function public.wcb_review_settings_get(),public.wcb_review_settings_set(text,text),public.wcb_review_consent_get(uuid),public.wcb_review_client_search(text),public.wcb_review_consent_set(uuid,boolean),public.wcb_review_queue_list(),public.wcb_review_manual_open(uuid),public.wcb_review_manual_confirm(uuid) from public,anon,authenticated;
 grant execute on function public.wcb_review_settings_get(),public.wcb_review_settings_set(text,text),public.wcb_review_consent_get(uuid),public.wcb_review_client_search(text),public.wcb_review_consent_set(uuid,boolean),public.wcb_review_queue_list(),public.wcb_review_manual_open(uuid),public.wcb_review_manual_confirm(uuid) to authenticated;
-select cron.schedule('wcb-review-post-visit','* * * * *','select public.wcb_review_tick();');
+select cron.schedule('wcb-review-post-visit','* * * * *','call public.wcb_review_tick();');
 notify pgrst,'reload schema';
 commit;

@@ -49,11 +49,11 @@ begin
  if not exists(select 1 from public.wcb_review_queue where source_type='command' and source_id=cmd and client_id=c2.id and status='pending') then raise exception 'walkin_queue_missing';end if;
  perform public.wcb_review_consent_set(c2.id,false);
  if not exists(select 1 from public.wcb_review_queue where source_id=cmd and status='cancelled') then raise exception 'revocation_did_not_cancel';end if;
- perform public.wcb_review_tick(); -- manual mode: never calls net.http_post
- if exists(select 1 from public.wcb_review_queue where request_id is not null) then raise exception 'unexpected_http_request';end if;
+ if public.wcb_review_claim() is not null then raise exception 'unexpected_http_request';end if; -- manual mode never claims
+ if exists(select 1 from public.wcb_review_queue where submitted_at is not null) then raise exception 'unexpected_submit';end if;
  perform set_config('request.jwt.claim.sub',b.profile_id::text,true);
  denied:=false;begin perform public.wcb_review_settings_get();exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'staff_settings_granted';end if;
  denied:=false;begin perform public.wcb_review_queue_list();exception when others then denied:=sqlerrm='sem_permissao';end;if not denied then raise exception 'staff_queue_granted';end if;
- if has_function_privilege('anon','public.wcb_review_queue_list()','execute') or has_function_privilege('authenticated','public.wcb_review_tick()','execute') or has_table_privilege('authenticated','public.wcb_review_queue','select') or has_table_privilege('authenticated','net.http_request_queue','select') then raise exception 'private_queue_access';end if;
+ if has_function_privilege('anon','public.wcb_review_queue_list()','execute') or has_function_privilege('authenticated','public.wcb_review_tick()','execute') or has_table_privilege('authenticated','public.wcb_review_queue','select') or has_function_privilege('authenticated','public.wcb_review_send(uuid)','execute') or has_table_privilege('authenticated','vault.decrypted_secrets','select') then raise exception 'private_queue_access';end if;
  raise notice 'Pós-atendimento: fila de 60 min, consentimento, atendimento avulso, duplicidade, isolamento e bloqueio da API sem credenciais: OK';
 end $test$;
