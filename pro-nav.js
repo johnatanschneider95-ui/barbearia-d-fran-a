@@ -6,7 +6,7 @@ const WCB_NAV=(()=>{
   ['OPERAÇÃO',[
    ['overview','Dashboard','▦','pro'],['agenda','Agenda','▤','team'],['novo','Atendimento','✂','team'],['commands','Comandas','▤','pro'],['cash','Caixa','▣','pro'],['waiting','Lista de espera','◷','pro']]],
   ['GESTÃO',[
-   ['clients','Clientes','♙','pro'],['catalog','Produtos','▧','pro'],['stock','Estoque','◫','pro'],['plans','Pacotes e assinaturas','◇','pro'],['loyalty','Fidelidade','✦','pro'],['relationship','Relacionamento','◇','pro'],['suppliers','Fornecedores','▧','pro'],['finance','Financeiro','＄','pro'],['commissions','Comissões','%','pro'],['team','Profissionais','♙','pro'],['payouts','Acertos de comissão','✓','pro']]],
+   ['clients','Clientes','♙','pro'],['catalog','Produtos','▧','pro'],['stock','Estoque','◫','pro'],['plans','Pacotes e assinaturas','◇','pro'],['loyalty','Fidelidade','✦','pro'],['relationship','Relacionamento','◇','pro'],['reviews','Pós-atendimento','☆','pro'],['suppliers','Fornecedores','▧','pro'],['finance','Financeiro','＄','pro'],['commissions','Comissões','%','pro'],['team','Profissionais','♙','pro'],['payouts','Acertos de comissão','✓','pro']]],
   ['CONFIGURAÇÃO',[
    ['folga','Folgas e bloqueios','◷','team'],['gestao','Serviços e horários','≡','team'],['conta','Minha conta','♙','team'],['permissions','Permissões da equipe','≡','pro']]],
   ['RELATÓRIOS',[
